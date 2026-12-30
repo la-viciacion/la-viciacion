@@ -83,7 +83,7 @@ test('a pending entry is playing, paused after 30 days without playing or backlo
 test('the filter by state knows the new ones', () => {
   const list = [e({ id: 1, last_played: daysAgo(1) }), e({ id: 2, last_played: daysAgo(40) }), e({ id: 3, played_time: 0, last_played: null })];
   assert.deepEqual(STATES.map(([value]) => value), ['playing', 'paused', 'backlog', 'completed', 'abandoned', 'unfinished']);
-  const ids = (state) => filterEntries(list, { state }).map((g) => g.id);
+  const ids = (state) => filterEntries(list, { state }, NOW).map((g) => g.id);
   assert.deepEqual([ids('playing'), ids('paused'), ids('backlog')], [[1], [2], [3]]);
 });
 

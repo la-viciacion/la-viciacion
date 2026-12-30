@@ -99,13 +99,13 @@ export const entryPlatforms = (entry) => entry.platforms
   || (entry.platform_id ? [{ id: entry.platform_id, name: entry.platform_name }] : []);
 
 /** The entries that pass every filter that is set; `rated` is "yes" or "no". Keeps the order. */
-export function filterEntries(entries, filters) {
+export function filterEntries(entries, filters, now = new Date()) {
   const { q, season, state, rated, platform } = { ...NO_FILTERS, ...filters };
   const needle = plain(q).trim();
   return entries.filter((g) => (
     (!needle || plain(g.game_name).includes(needle))
     && (!season || String(g.season) === String(season))
-    && (!state || entryState(g) === state)
+    && (!state || entryState(g, now) === state)
     && (!rated || (rated === 'yes') === (g.score != null))
     && (!platform || (entryPlatforms(g).length ? entryPlatforms(g) : [{ id: NO_PLATFORM }]).some((p) => String(p.id) === String(platform)))
   ));

@@ -288,9 +288,9 @@ class RecalculationTests(unittest.TestCase):
         import asyncio
 
         for offset in range(7):
-            self.play(1, datetime.datetime.combine(D.today() - datetime.timedelta(days=6 - offset), datetime.time(10)))
+            self.play(1, datetime.datetime.combine(clock.today() - datetime.timedelta(days=6 - offset), datetime.time(10)))
         with mock.patch.object(Achievements, "announce_added", new=mock.AsyncMock()) as announce:
-            asyncio.run(recalc.recalculate_user(self.db, 1, [D.today().year], notify=True))
+            asyncio.run(recalc.recalculate_user(self.db, 1, [YEAR], notify=True))
         self.assertEqual({call.args[2] for call in announce.await_args_list}, {"PLAYED_7_DAYS", "STREAK_7_DAYS"})
 
     def test_a_session_that_was_deleted_takes_what_it_earned_with_it_in_that_season_only(self):
