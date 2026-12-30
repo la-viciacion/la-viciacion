@@ -13,6 +13,7 @@ from src.database import models
 from src.crud import timers
 from src.routers import timers as timers_router
 from src.utils import my_utils, push
+from tests import clock
 from tests.sqlite_db import make_session
 
 GROUP = "-100123"
@@ -81,7 +82,7 @@ class StoppingATimerTests(unittest.TestCase):
         self.assertIs(task.func, actions.after_session_change)
         user_id, silent, before = task.args
         self.assertEqual((user_id, silent), (2, False))
-        self.assertEqual(before, {"players": [1, 2], "games": ["g1", "g2"]})  # a running timer counts for nothing yet
+        self.assertEqual(before, {"season": clock.YEAR, "players": [1, 2], "games": ["g1", "g2"]})  # a running timer counts for nothing yet
 
     def test_stopping_also_unpins_the_timer_notification(self):
         task = self.stop().tasks[1]

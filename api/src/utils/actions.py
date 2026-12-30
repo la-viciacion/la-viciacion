@@ -94,8 +94,9 @@ async def check_users(
     silent: bool = False,
     only_active_users: bool = True,
     user_ids: list[int] | None = None,
+    season_list: list[int] | None = None,
 ):
-    """Check the achievements of every user (or of `user_ids`).
+    """Check the achievements of every user (or of `user_ids`), in the running season or in the ones of `season_list`.
 
     Event-driven: it runs after a timer stops or a session or library entry changes (routers/timers.py,
     routers/manage/, the import). Teamwork is not checked here: only a timer that starts can make it
@@ -110,7 +111,8 @@ async def check_users(
         for user in users_db:
             # one user's failure must not skip the checks of the rest
             try:
-                await check_user(db, user, silent=silent)
+                for season in season_list or [None]:
+                    await check_user(db, user, silent=silent, checks=Achievements(season=season))
                 await check_user_lifetime(db, user, silent=silent)
             except Exception as e:
                 db.rollback()
@@ -156,7 +158,9 @@ def after_session_change(
     `ranking_before` is the snapshot taken before the change (see ranking_snapshot); when
     given and not silent, the ranking changes it caused are announced. `stopped` is (game_id, start,
     duration in seconds) of the timer that has just been stopped: what only a real timer can earn
-    ("Lo he abierto sin querer") is judged from it, never from the sessions in the database.
+    ("Lo he abierto sin querer") is judged from it, never from the sessions in the database. Its season is the one it
+    started in: a timer that ran into the new year is checked in the season that ended, where its hours count, as well as in
+    the running one.
 
     `recalculate` is the seasons of a session that was added, edited or deleted: instead of only adding what
     the user has earned, their achievements of those seasons are worked out again, so what the session
@@ -181,11 +185,12 @@ def after_session_change(
 
                 await achievements_recalc.recalculate_user(db, user_id, recalculate, notify=not silent, since=since)
             else:
-                await check_users(db, silent=silent, user_ids=None if user_id is None else [user_id])
+                played_in = None if stopped is None else sorted({seasons.of(stopped[1]), seasons.current()})
+                await check_users(db, silent=silent, user_ids=None if user_id is None else [user_id], season_list=played_in)
             if stopped is not None:
                 user = users.get_user_by_id(db, user_id)
                 if user is not None:
-                    await achievements.opened_by_mistake(db, user, *stopped, silent=silent)
+                    await Achievements(season=seasons.of(stopped[1])).opened_by_mistake(db, user, *stopped, silent=silent)
             if ranking_before is not None:
                 await announce_ranking_changes(db, ranking_before, silent)
             if not silent:
@@ -308,10 +313,13 @@ def after_completion(entry_id: int, silent: bool = False):
 
 async def announce_lost_streaks(db: Session, today: datetime.date | None = None, silent: bool = False):
     """Daily: announce the streaks of more than 10 days that were lost. It is the one thing nothing
-    else can trigger: a streak is lost on a day nobody plays."""
+    else can trigger: a streak is lost on a day nobody plays.
+
+    It is counted over the whole history, like the one of "Total": with the days of the running season alone, the
+    streaks that end around New Year would never be announced."""
     today = today or datetime.date.today()
     for user in users.get_users(db):
-        lost = streaks.lost_streak(time_entries.get_played_days(db, user.id), today)
+        lost = streaks.lost_streak(time_entries.get_played_days(db, user.id, season=seasons.ALL), today)
         if lost is not None:
             msg = utils.escape_markdown(user.name) + " acaba de perder la racha de " + str(lost) + " días."
             logger.info(msg)
@@ -336,10 +344,12 @@ def push_has_devices(user_id: int) -> bool:
 
 
 def ranking_snapshot(db: Session) -> dict:
-    """Order of the players (by hours) and of the games (by hours) right now."""
+    """Order of the players (by hours) and of the games (by hours) right now, and the season they are of."""
+    season = seasons.current()
     return {
-        "players": [row["user_id"] for row in rankings.user_hours_players(db, is_active=True)],
-        "games": [row["game_id"] for row in time_entries.games_played_time(db, is_active=True)],
+        "season": season,
+        "players": [row["user_id"] for row in rankings.user_hours_players(db, is_active=True, season=season)],
+        "games": [row["game_id"] for row in time_entries.games_played_time(db, season, is_active=True)],
     }
 
 
@@ -414,15 +424,17 @@ def games_ranking_message(before_ids: list, games_now: list[dict]) -> str | None
 
 
 async def announce_ranking_changes(db: Session, before: dict, silent: bool):
-    """Announce how the players and games rankings moved since `before` (a ranking_snapshot)."""
+    """Announce how the players and games rankings moved since `before` (a ranking_snapshot), in the season it was taken in:
+    if the year changed in between, comparing it with the new season would announce empty rankings."""
     if silent:
         return
+    season = before["season"]
     try:
-        message = games_ranking_message(before["games"], time_entries.games_played_time(db, is_active=True))
+        message = games_ranking_message(before["games"], time_entries.games_played_time(db, season, is_active=True))
         if message:
             logger.info(message)
             await utils.send_message(message, silent, ai_use="ranking_games")
-        message = players_ranking_message(before["players"], rankings.user_hours_players(db, is_active=True))
+        message = players_ranking_message(before["players"], rankings.user_hours_players(db, is_active=True, season=season))
         if message:
             logger.info(message)
             await utils.send_message(message, silent, ai_use="ranking_players")
