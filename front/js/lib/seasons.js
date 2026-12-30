@@ -6,6 +6,16 @@ export const current = (now = new Date()) => now.getFullYear();
 /** Does this date fall in the running season? */
 export const isCurrent = (date, now = new Date()) => date.getFullYear() === current(now);
 
+/** The first days of January in which the season that has just ended can still be corrected (GRACE_DAYS of the API). */
+export const GRACE_DAYS = 5;
+
+/** May the player still change this season? The running one, and the one before it in the first days of January. */
+export const isOpen = (season, now = new Date()) => season === current(now)
+  || (season === current(now) - 1 && now.getMonth() === 0 && now.getDate() <= GRACE_DAYS);
+
+/** The seasons that can be changed now, oldest first: usually one, two in the first days of January. */
+export const open = (now = new Date()) => [current(now) - 1, current(now)].filter((season) => isOpen(season, now));
+
 /** The first season of the app (2023): the oldest one the achievements page offers. */
 export const FIRST = 2023;
 

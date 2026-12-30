@@ -48,7 +48,7 @@ Las sesiones manuales tienen unas reglas, para que los datos sean fiables:
 
 - El fin tiene que ser **posterior al inicio** y **no estar en el futuro**.
 - Dura **como máximo 24 horas**.
-- Solo de la **temporada en curso**: las temporadas cerradas quedan congeladas.
+- Solo de la **temporada en curso**: las temporadas cerradas quedan congeladas. La que acaba de terminar se puede corregir **hasta el 5 de enero**, incluida una sesión que cruce la medianoche de Nochevieja.
 - **No puede solaparse** con otra sesión tuya.
 - No se puede añadir mientras tienes un **timer en marcha** (el botón aparece desactivado).
 
@@ -60,7 +60,7 @@ Si te equivocas, mira [Editar o borrar una sesión](#editar-o-borrar-una-sesion)
 
 Cualquier sesión tuya se puede **editar**: con **Editar** junto a la sesión (en **Inicio**, despliega el juego; o en **Perfil → Resumen o Mis juegos → Sesiones**) se abre un formulario donde cambias la **plataforma**, la hora de **inicio** y la hora de **fin**, y donde el botón **Eliminar sesión** la borra (pide confirmar). Lo único que no se cambia es el **juego**: si te equivocaste de juego, bórrala y vuelve a añadirla (un administrador sí puede cambiárselo sin perder nada).
 
-Se aplican las mismas reglas que al añadirla a mano (arriba), y solo se pueden editar o borrar las sesiones de la **temporada en curso**.
+Se aplican las mismas reglas que al añadirla a mano (arriba), y solo se pueden editar o borrar las sesiones de la **temporada en curso** (y, hasta el 5 de enero, las de la que acaba de terminar).
 
 ## Tu historial en Inicio
 
@@ -76,7 +76,7 @@ Al pulsar **Marcar como completado** en el juego desplegado se abre una ventana 
 
 ![Ventana para marcar un juego como completado](../assets/screens/complete.webp){ .screenshot }
 
-- Un juego se completa **una vez por temporada**, y solo en la temporada en curso. Cuando la temporada se cierra, la fecha de completado queda congelada.
+- Un juego se completa **una vez por temporada**, y solo en la temporada en curso. Hasta el 5 de enero aún puedes completar los de la temporada que acaba de terminar, con fecha del 31 de diciembre (puedes cambiarla después). Cuando la temporada se cierra, la fecha de completado queda congelada.
 - Justo después te ofrece **puntuarlo** (de 1 a 100). Puedes decir **Ahora no**.
 - Si te has equivocado, en **Perfil → Resumen → Juegos** (o **Mis juegos**) un juego completado esta temporada tiene **Cambiar fecha** (elige otro día, desde que empezaste a jugarlo ese año hasta hoy (o el fin de esa temporada)) y **Desmarcar**, que lo deja otra vez sin completar (pide confirmar). Cuando la temporada se cierra, esas dos opciones desaparecen.
 - Si un juego no se puede completar, la ventana (y la lista de tus juegos del perfil) te dice por qué con un 🔒: la temporada ya está cerrada o ya lo completaste esta temporada en otra plataforma.
