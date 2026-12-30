@@ -12,6 +12,11 @@ import datetime
 # There is no year 0, so it can never be a real season.
 ALL = 0
 
+# The first days of January in which the players can still correct the sessions and the completions of the season that has
+# just ended: a timer forgotten on New Year's Eve, a session across midnight, a game finished that night. The same days as
+# the recap of the season (crud.recap.WINDOW_DAYS); the front mirrors it (lib/seasons.js).
+GRACE_DAYS = 5
+
 
 def current() -> int:
     """The running season."""
@@ -21,6 +26,12 @@ def current() -> int:
 def or_current(season: int | None) -> int:
     """`season` if given, else the running one (for optional query params)."""
     return current() if season is None else season
+
+
+def is_open(season: int, today: datetime.date | None = None) -> bool:
+    """May the players still change this season? The running one always, and the one before it until 5 January (GRACE_DAYS)."""
+    today = today or datetime.date.today()
+    return season == today.year or (season == today.year - 1 and today.month == 1 and today.day <= GRACE_DAYS)
 
 
 def of(day: datetime.date | datetime.datetime) -> int:

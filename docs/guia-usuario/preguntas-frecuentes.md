@@ -23,13 +23,13 @@
     Edítala: la plataforma se cambia en el mismo formulario que las horas (ver «¿Puedo editar una sesión?»).
 
 ??? question "Me he dejado el timer abierto, ¿qué hago?"
-    Edita la sesión poniéndole la hora de fin real (**Inicio** o **Perfil → Sesiones**, solo en la temporada en curso), o pídele a un administrador que lo cierre desde **Administración → Jugadores → Sesiones**.
+    Edita la sesión poniéndole la hora de fin real (**Inicio** o **Perfil → Sesiones**, solo en la temporada en curso o, hasta el 5 de enero, en la que acaba de terminar), o pídele a un administrador que lo cierre desde **Administración → Jugadores → Sesiones**.
 
 ??? question "Se me olvidó empezar el timer"
     No hace falta pararlo: con el timer en marcha, **Empezó a las HH:MM**, bajo el reloj, te deja **mover el inicio hacia atrás**. Si ya lo has parado, añade o corrige la sesión a mano. Más en [Inicio](sesiones.md#con-un-timer).
 
 ??? question "No me deja añadir una sesión manual"
-    Comprueba que (1) no tienes un timer en marcha (mientras corre, los botones **Nuevo timer** y **Sesión manual** no aparecen), (2) el fin es posterior al inicio y no está en el futuro, (3) no dura más de 24 horas, (4) no se solapa con otra sesión tuya y (5) es de la temporada en curso. Las temporadas cerradas solo las puede tocar un administrador.
+    Comprueba que (1) no tienes un timer en marcha (mientras corre, los botones **Nuevo timer** y **Sesión manual** no aparecen), (2) el fin es posterior al inicio y no está en el futuro, (3) no dura más de 24 horas, (4) no se solapa con otra sesión tuya y (5) es de la temporada en curso (o de la que acaba de terminar, hasta el 5 de enero). Las temporadas cerradas solo las puede tocar un administrador.
 
 ??? question "Me he equivocado de juego en una sesión"
     Borra la sesión y añádela otra vez con el juego correcto. Un administrador puede cambiarle el juego sin perder nada.
@@ -86,7 +86,7 @@
     Sí: **Perfil → Ajustes → Tus datos → Descargar mis datos** te da un `.json` con tus sesiones, biblioteca, notas, lista de deseados y logros.
 
 ??? question "¿Qué pasa el 1 de enero?"
-    Empieza una temporada nueva: tus cifras, rankings y logros de temporada vuelven a cero. Tu historial y las temporadas anteriores se conservan, y puedes consultarlas con las pastillas de temporada.
+    Empieza una temporada nueva: tus cifras, rankings y logros de temporada vuelven a cero. Tu historial y las temporadas anteriores se conservan, y puedes consultarlas con las pastillas de temporada. Hasta el **5 de enero** aún puedes corregir las sesiones y completar los juegos de la temporada que acaba de terminar; después queda cerrada.
 
 ??? question "¿Hay easter eggs?"
     La app esconde alguno. No te diremos cuántos ni dónde: ¡a descubrirlos!

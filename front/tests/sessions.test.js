@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fromInputValue, toInputValue } from '../js/lib/format.js';
-import { available, current, isCurrent } from '../js/lib/seasons.js';
+import { available, current, isCurrent, isOpen, open } from '../js/lib/seasons.js';
 import { confirmQuestion, sessionProblem } from '../js/pages/home/sessions.js';
 
 const NOW = new Date(2026, 8, 29, 20, 0); // Tue 29 Sep 2026 20:00 local
@@ -22,6 +22,21 @@ test('seasons', () => {
   assert.equal(current(NOW), 2026);
   assert.equal(isCurrent(new Date(2026, 0, 1), NOW), true);
   assert.equal(isCurrent(new Date(2025, 11, 31, 23, 59), NOW), false);
+});
+
+test('the season that has just ended stays open until 5 January, and no other does', () => {
+  assert.deepEqual(open(NOW), [2026]);
+  assert.deepEqual(open(new Date(2027, 0, 1)), [2026, 2027]);
+  assert.deepEqual(open(new Date(2027, 0, 5, 23, 59)), [2026, 2027]);
+  assert.deepEqual(open(new Date(2027, 0, 6)), [2027]);
+  assert.deepEqual(open(new Date(2027, 1, 3)), [2027]);
+  assert.equal(isOpen(2025, new Date(2027, 0, 2)), false);
+});
+
+test('a session across New Year can be entered until 5 January', () => {
+  const across = ['2026-12-31T23:00', '2027-01-01T00:30'];
+  assert.equal(sessionProblem(...across, new Date(2027, 0, 5, 12)), null);
+  assert.match(sessionProblem(...across, new Date(2027, 0, 6, 12)), /temporada actual \(2027\)/);
 });
 
 test('a valid session has no problem', () => {

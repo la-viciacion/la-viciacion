@@ -324,10 +324,10 @@ def game_platforms(db: Session, user_id: int, game_id: str) -> tuple[bool, list[
 
 
 def _check_season(current_user: User, *days: datetime.date | datetime.datetime):
-    """Only the running season can be edited by its owner (closed seasons are frozen; admins may)."""
-    current = seasons.current()
-    if not current_user.is_admin and any(seasons.of(d) != current for d in days):
-        raise Refused(400, f"Solo se pueden registrar, editar o borrar sesiones de la temporada actual ({current})")
+    """Only the running season can be edited by its owner, and the one that has just ended in the first days of January
+    (`seasons.is_open`); closed seasons are frozen (admins may)."""
+    if not current_user.is_admin and not all(seasons.is_open(seasons.of(d)) for d in days):
+        raise Refused(400, f"Solo se pueden registrar, editar o borrar sesiones de la temporada actual ({seasons.current()})")
 
 
 def validate_session(
@@ -433,7 +433,7 @@ def update_session(db: Session, current_user: User, timer: GameTimer, body: Sess
     data = body.model_dump(exclude_unset=True)
     start = data.get("start_time") or timer.start_time
     end = data.get("end_time") or timer.end_time
-    # a session of a closed season cannot be edited by its owner, nor moved out of the current one
+    # a session of a closed season cannot be edited by its owner, nor moved to one
     _check_season(current_user, timer.start_time)
     lock_sessions(db, timer.user_id)
     if "start_time" in data or "end_time" in data:  # a note or a platform does not change when it was played

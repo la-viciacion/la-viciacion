@@ -1,3 +1,5 @@
+import datetime
+
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, status
 from sqlalchemy.orm import Session
 
@@ -30,6 +32,12 @@ def _ranking_before(db: Session, current_user: User, user_id: int) -> dict | Non
     """The rankings before a player changes one of their sessions, to announce how it moved them afterwards. An
     admin's changes are silent: nothing to compare."""
     return None if _by_admin(current_user, user_id) else actions.ranking_snapshot(db)
+
+
+def _seasons_touched(*moments: datetime.datetime) -> list[int]:
+    """The seasons whose achievements a session can change, from its starts and ends: one that crosses New Year counts for
+    the season it started in, and the day it ended is a played day of the next one."""
+    return sorted({seasons.of(moment) for moment in moments})
 
 
 router = APIRouter(
@@ -78,7 +86,7 @@ def create_manual_session_endpoint(
     # is announced as with a timer. An admin's entry is silent
     background_tasks.add_task(
         actions.after_session_change, timer.user_id, by_admin, ranking_before,
-        recalculate=[seasons.of(timer.start_time)], since=timer.start_time.date(),
+        recalculate=_seasons_touched(timer.start_time, timer.end_time), since=timer.start_time.date(),
         new_game_id=timer.game_id if new_game and not by_admin else None,
     )
     return timer
@@ -95,11 +103,11 @@ def update_session_endpoint(
     """Correct a finished session (platform, start, end)."""
     timer = timers.get_session(db, timer_id)
     auth.ensure_self_or_admin(current_user, user_id=timer.user_id)
-    old_start = timer.start_time
+    old_start, old_end = timer.start_time, timer.end_time
     ranking_before = _ranking_before(db, current_user, timer.user_id)
     timer = timers.update_session(db, current_user, timer, body)
     # the achievements of the seasons it was in and is in now are worked out again: it may no longer earn what it did
-    changed = sorted({seasons.of(old_start), seasons.of(timer.start_time)})
+    changed = _seasons_touched(old_start, old_end, timer.start_time, timer.end_time)
     background_tasks.add_task(
         actions.after_session_change, timer.user_id, _by_admin(current_user, timer.user_id), ranking_before,
         recalculate=changed, since=min(old_start, timer.start_time).date(),
@@ -132,12 +140,12 @@ def delete_session_endpoint(
     """Remove a finished session (entered by mistake)."""
     timer = timers.get_session(db, timer_id)
     auth.ensure_self_or_admin(current_user, user_id=timer.user_id)
-    owner, start = timer.user_id, timer.start_time
+    owner, start, end = timer.user_id, timer.start_time, timer.end_time
     ranking_before = _ranking_before(db, current_user, owner)
     timers.delete_session(db, current_user, timer)
     background_tasks.add_task(
         actions.after_session_change, owner, _by_admin(current_user, owner), ranking_before,
-        recalculate=[seasons.of(start)], since=start.date()
+        recalculate=_seasons_touched(start, end), since=start.date()
     )
     return {"message": "Sesión eliminada"}
 

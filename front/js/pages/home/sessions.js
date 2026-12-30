@@ -1,6 +1,6 @@
 // Manual sessions: add one by hand (game, platform, start, end) or correct /
 // delete one of your finished sessions. The API enforces the rules (current
-// season, no overlaps, under 24 h, not in the future); the form checks the same
+// season, or the one before until 5 January, no overlaps, under 24 h, not in the future); the form checks the same
 // things first so mistakes are explained before sending.
 import { api, jsonRequest } from '../../lib/api.js';
 import { formatDuration, fromInputValue, toInputValue } from '../../lib/format.js';
@@ -35,7 +35,7 @@ export function sessionProblem(start, end, now = new Date()) {
   if (e <= s) return 'El fin debe ser posterior al inicio';
   if (e > now) return 'La sesión no puede terminar en el futuro';
   if (e - s > MAX_MS) return 'Una sesión no puede durar más de 24 horas';
-  if (!seasons.isCurrent(s) || !seasons.isCurrent(e)) return `Solo puedes registrar sesiones de la temporada actual (${seasons.current(now)})`;
+  if (![s, e].every((day) => seasons.isOpen(day.getFullYear(), now))) return `Solo puedes registrar sesiones de la temporada actual (${seasons.current(now)})`;
   return null;
 }
 
@@ -58,6 +58,7 @@ export async function openSessionForm({ game, session = null }) {
     platform = info?.platforms?.[0] || '';
   }
   const now = toInputValue(new Date());
+  const open = seasons.open();
 
   const modal = openModal(html`
     ${modalHeader(session ? `Editar sesión · ${game.name}` : `Sesión manual · ${game.name}`)}
@@ -69,7 +70,7 @@ export async function openSessionForm({ game, session = null }) {
       </label>
       <label>Inicio <input class="sess-input" type="datetime-local" name="start" step="60" max="${now}" value="${session ? toInputValue(session.start_time) : ''}" required /></label>
       <label>Fin <input class="sess-input" type="datetime-local" name="end" step="60" max="${now}" value="${session ? toInputValue(session.end_time) : ''}" required /></label>
-      <div class="sess-hint">Solo sesiones de esta temporada (${seasons.current()}), de menos de 24 horas y que no se solapen con otras tuyas.</div>
+      <div class="sess-hint">${open.length > 1 ? `Sesiones de ${open.join(' o ')} (las de ${open[0]}, hasta el ${seasons.GRACE_DAYS} de enero)` : `Solo sesiones de esta temporada (${open[0]})`}, de menos de 24 horas y que no se solapen con otras tuyas.</div>
       <div class="sess-confirm" role="status" hidden></div>
       <div class="sess-error" role="alert"></div>
       <div class="sess-actions">

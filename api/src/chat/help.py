@@ -40,14 +40,14 @@ TOPICS = (
         "cambiar en Perfil → Ajustes → Notificaciones) la app avisa una sola vez; un timer olvidado se cierra editando su hora de fin o "
         "pidiéndoselo a un administrador. Si el juego no está, «¿No está? Añadir nuevo juego» lo busca en IGDB y, si tampoco está, se puede "
         "crear a mano con el nombre. Sesión manual («+ Sesión manual» en Inicio): fin posterior al inicio y no en el futuro, como máximo 24 horas, "
-        "solo de la temporada en curso, sin solaparse con otra sesión propia y sin timer en marcha. Las sesiones propias de esta temporada "
+        "solo de la temporada en curso (o de la recién terminada, hasta el 5 de enero), sin solaparse con otra sesión propia y sin timer en marcha. Las sesiones propias de esta temporada "
         "se corrigen o borran en Perfil → Resumen → Juegos → Sesiones; si el juego es otro, se borra y se añade de nuevo (un administrador sí puede cambiarlo).",
     ),
     Topic(
         "completar_puntuar", "Completar, puntuar y abandonar juegos", ("completar", "completado", "terminar", "puntuar", "nota", "puntuacion", "valorar", "abandonar", "biblioteca"),
         "sesiones.md",
         "El círculo junto a un juego (en Inicio o en el perfil) lo marca como completado: se confirma en una ventana con un toque y se avisa al grupo. "
-        "Un juego se completa una vez por temporada y solo en la temporada en curso; después la fecha queda congelada. Justo después se ofrece "
+        "Un juego se completa una vez por temporada y solo en la temporada en curso (la recién terminada, hasta el 5 de enero); después la fecha queda congelada. Justo después se ofrece "
         "puntuarlo. La nota va de 1 a 100, una por juego (da igual la plataforma o la temporada), se cambia cuando se quiera y las notas de los demás "
         "influyen un poco en las recomendaciones. «Abandonar» (Perfil → Resumen → Juegos) es una nota privada para uno mismo: es reversible, no se "
         "anuncia, no cambia los totales ni los logros y, si se vuelve a jugar, se reanuda solo.",
@@ -57,7 +57,7 @@ TOPICS = (
         "preguntas-frecuentes.md",
         "Una temporada es un año natural. El 1 de enero empieza una nueva: las cifras, los rankings y los logros de temporada vuelven a cero, "
         "mientras que el historial y las temporadas anteriores se conservan y se consultan con las pastillas de temporada (y «Total» para todo el "
-        "historial). Las temporadas cerradas quedan congeladas: no se pueden añadir ni cambiar sesiones ni completar juegos en ellas (solo un "
+        "historial). La que acaba de terminar aún se puede corregir hasta el 5 de enero (sesiones y juegos completados). Las temporadas cerradas quedan congeladas: no se pueden añadir ni cambiar sesiones ni completar juegos en ellas (solo un "
         "administrador).",
     ),
     Topic(

@@ -6,7 +6,7 @@
 //   - any game can be rated (1-100, one rating per game, shown on every entry of it), also right
 //     after completing it
 //   - a completed game of the current season lets you change the completion date or unmark it;
-//     once its season is closed the completion is frozen
+//     once its season is closed (the one that has just ended, on 5 January) the completion is frozen
 //   - a pending game of the current season can be given up (and taken back) with the "Abandonar" (and "Retomar") button of
 //     its row. Playing it again resumes it by itself
 //   - a game played on several platforms in a season is one row (the API groups its entries); the buttons act on
@@ -301,7 +301,7 @@ export function createLibrary(el, options) {
     return html`${sessionsButton}${act('edit-date', g.id, iconCalendar, 'Cambiar fecha')}${act('uncomplete', g.id, iconUndo, 'Desmarcar', { confirm: '¿Desmarcar?' })}`;
   }
 
-  // The sessions of an entry; the API only lets you change those of the running season.
+  // The sessions of an entry; the API only lets you change those of an open season (seasons.isOpen).
   function sessionList(g) {
     const entrySessions = sessions.get(g.id);
     if (!entrySessions) return '';
@@ -313,7 +313,7 @@ export function createLibrary(el, options) {
             <span>${formatDateTime(s.start_time)}${s.platform ? ` · ${platformName(s.platform)}` : ''}</span>
             <span class="session-end">
               <span class="session-duration">${formatDuration(s.duration_seconds || 0)}</span>
-              ${g.season === season ? html`<button class="btn-session" data-action="edit-session" data-id="${g.id}" data-timer-id="${s.id}" aria-label="Editar sesión">Editar</button>` : ''}
+              ${seasons.isOpen(g.season) ? html`<button class="btn-session" data-action="edit-session" data-id="${g.id}" data-timer-id="${s.id}" aria-label="Editar sesión">Editar</button>` : ''}
             </span>
           </li>`)}
       </ul>`;

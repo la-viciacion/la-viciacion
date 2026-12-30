@@ -9,7 +9,7 @@ from unittest import mock
 from sqlalchemy import text
 
 from src.database import database
-from src.utils import actions, my_utils
+from src.utils import actions, messages, my_utils
 from tests import clock
 from tests.api_support import ApiTestCase
 
@@ -112,3 +112,60 @@ class LostStreakTests(NewYearTestCase):
                         asyncio.run(actions.announce_lost_streaks(db, last.date() + timedelta(days=days_later)))
                     told[days_later] = [m for m in self.sent if "racha de 20 días" in m]
                 self.assertEqual([len(told[n]) for n in range(1, 5)], [0, 1, 0, 0])
+
+
+class GraceTests(NewYearTestCase):
+    def setUp(self):
+        super().setUp()
+        self.old_session = self.session(self.ana, "celeste", moment(OLD, 12, 31, 20), 60)
+        self.entry = self.library_entry(self.ana, "celeste", datetime.date(OLD, 12, 31))
+
+    def across_midnight(self):
+        return self.api("POST", "/timers/manual", as_user="ana", json={
+            "game_id": "celeste", "platform": "pc",
+            "start_time": f"{OLD}-12-31T23:00:00", "end_time": f"{NEW}-01-01T00:30:00"})
+
+    def edit(self, **body):
+        return self.api("PATCH", f"/timers/{self.old_session}", as_user="ana", json=body)
+
+    def complete(self, **body):
+        return self.api("PATCH", f"/users/ana/library/{self.entry}/completion", as_user="ana", json={"completed": True, **body})
+
+    def test_the_sessions_can_be_corrected_until_the_5th(self):
+        self.travel(moment(NEW, 1, 5, 23))
+        self.assertEqual(self.edit(end_time=f"{OLD}-12-31T20:30:00").status_code, 200)
+        self.assertEqual(self.across_midnight().status_code, 201)
+        # it is a played day of both years: the achievements of both are worked out again
+        self.assertEqual(self.background["after_session_change"].call_args.kwargs["recalculate"], [OLD, NEW])
+        self.assertEqual(self.api("DELETE", f"/timers/{self.old_session}", as_user="ana").status_code, 200)
+
+    def test_from_the_6th_they_are_frozen(self):
+        self.travel(moment(NEW, 1, 6, 0, 1))
+        self.assertEqual(self.edit(end_time=f"{OLD}-12-31T20:30:00").status_code, 400)
+        self.assertEqual(self.across_midnight().status_code, 400)
+        self.assertEqual(self.api("DELETE", f"/timers/{self.old_session}", as_user="ana").status_code, 400)
+        self.assertEqual(self.complete().json()["detail"], messages.COMPLETE_ONLY_CURRENT_SEASON)
+
+    def test_an_older_season_stays_frozen_in_those_days(self):
+        older = self.session(self.ana, "hades", moment(OLD - 1, 12, 31), 60)
+        self.travel(moment(NEW, 1, 2))
+        self.assertEqual(self.api("DELETE", f"/timers/{older}", as_user="ana").status_code, 400)
+
+    def test_the_start_of_a_timer_that_crossed_midnight_can_be_moved(self):
+        self.travel(moment(OLD, 12, 31, 23, 30))
+        timer = self.start()
+        self.travel(moment(NEW, 1, 1, 0, 30))
+        response = self.api("PATCH", f"/timers/{timer}/start", as_user="ana", json={"start_time": f"{OLD}-12-31T23:00:00"})
+        self.assertEqual(response.status_code, 200, response.text)
+
+    def test_a_game_can_be_completed_dated_inside_its_season(self):
+        self.travel(moment(NEW, 1, 2))
+        item = next(i for i in self.api("GET", "/users/ana/library", as_user="ana").json()["items"] if i["id"] == self.entry)
+        self.assertEqual((item["can_complete"], item["complete_blocked"], item["can_abandon"]), (True, None, False))
+        self.assertEqual(self.complete(completed_date=f"{NEW}-01-01").status_code, 400)
+        response = self.complete()
+        self.assertEqual((response.status_code, response.json()["completed_date"]), (200, f"{OLD}-12-31"), response.text)
+        # and it can still be put right: another date, or unmarked
+        self.assertEqual(self.complete(completed_date=f"{OLD}-12-31").status_code, 200)
+        self.assertEqual(self.api("PATCH", f"/users/ana/library/{self.entry}/completion", as_user="ana",
+                                  json={"completed": False}).status_code, 200)

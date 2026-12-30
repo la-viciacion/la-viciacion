@@ -728,10 +728,10 @@ def _library_item(row, completed_keys: set, current_season: int, ratings: dict, 
     entry = row.UserGame
     done = bool(entry.completed)
     abandoned = is_abandoned(entry, row.last_played)
-    # why the completion of the entry cannot be touched (None when it can): a closed season is
-    # frozen, completed or not; a pending entry is also blocked by another platform's completion
+    # why the completion of the entry cannot be touched (None when it can): a closed season (the one
+    # that has just ended closes on 5 January) is frozen, completed or not; a pending entry is also blocked by another platform's completion
     blocked = None
-    if entry.season != current_season:
+    if not seasons.is_open(entry.season):
         blocked = "closed_season"
     elif not done and (entry.game_id, entry.season) in completed_keys:
         blocked = "completed_in_season"
@@ -755,11 +755,11 @@ def _library_item(row, completed_keys: set, current_season: int, ratings: dict, 
         "completed": done,
         "completed_date": entry.completed_date,
         "score": ratings.get(entry.game_id),  # 1-100 or None: per game, the same on every entry of it
-        # a game can be completed once per season, and only in the running one
+        # a game can be completed once per season, and only while the season is open
         "can_complete": not done and blocked is None,
         "complete_blocked": blocked,  # "closed_season" | "completed_in_season" | None
         "abandoned": abandoned,
-        # giving a game up (and taking it back) is, like completing, only for the running season
+        # giving a game up (and taking it back) is only for the running season, with no days of grace
         "can_abandon": not done and not abandoned and entry.season == current_season,
         "can_resume": abandoned and entry.season == current_season,
     }
@@ -873,9 +873,11 @@ async def after_completion(db: Session, entry: models.UserGame, silent: bool):
     # Local import to avoid a circular import (crud.achievements imports crud.users).
     from .achievements import Achievements
 
-    achievements = Achievements()
+    # in the season of the entry: a game of the season that has just ended can still be completed in the first days of January
+    achievements = Achievements(season=entry.season)
     await achievements.just_in_time(
-        db, user, completion_time, avg_time, entry.game_id, silent=silent
+        db, user, completion_time, avg_time, entry.game_id, silent=silent,
+        date=None if entry.season == seasons.current() else str(entry.completed_date),
     )
     await achievements.user_completed_total_games(db, user, silent=silent)
     for view in achievements.lifetime_views(db):
