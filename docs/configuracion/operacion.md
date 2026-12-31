@@ -62,7 +62,7 @@ El compose publica la app en el puerto `3000` por HTTP, y la API y la base de da
 
 ## La base de datos
 
-- **Versión fija**: el compose usa `mariadb:12.3.3`. **No cambies nunca la versión de una base de datos que ya tiene datos editando la imagen**: MariaDB no admite bajar de versión un directorio de datos (uno creado por la 13.0 no se abre con la 12.3). Para cambiar de serie, haz un volcado y empieza con un directorio vacío.
+- **Versión fija**: el compose usa `mariadb:12.3.4`. **No cambies nunca la versión de una base de datos que ya tiene datos editando la imagen**: MariaDB no admite bajar de versión un directorio de datos (uno creado por la 13.0 no se abre con la 12.3). Para cambiar de serie, haz un volcado y empieza con un directorio vacío.
 - **Dónde viven los datos**: en `./db/data` por defecto (Linux) o en un volumen de Docker si pones `DB_DATA` (obligatorio en Windows). Con el volumen no verás los ficheros en la carpeta del proyecto: las copias se hacen con `mariadb-dump`.
 
 ## Salud y registros

@@ -50,7 +50,7 @@ Docker Compose, four containers on the `la-viciacion` network:
 | `laviciacion-front` | `ghcr.io/la-viciacion/laviciacion-front` (built from `front/Dockerfile`: `nginx:1.31-alpine`, static files copied in) | `3000` | Proxies `/api/` to `API_UPSTREAM`; gzip for text and JSON; `no-cache` on html/js/css, one day for `/assets/`; SPA fallback to `index.html` |
 | `laviciacion-api` | `ghcr.io/la-viciacion/laviciacion-api` (`api/Dockerfile`: `python:3.14-slim-trixie`) | `127.0.0.1:5000` | `entrypoint.sh`: wait for DB → `alembic upgrade head` → `uvicorn` (`--proxy-headers`) |
 | `laviciacion-bot` | `ghcr.io/la-viciacion/laviciacion-bot` (`bot/Dockerfile`: `python:3.14-slim-trixie`) | none | Depends on the API; reads the Telegram token and chats from its `.env` |
-| `laviciacion-db` | `mariadb:12.3.3` (official, pinned) | `127.0.0.1:3307` | Healthcheck gates the API start; data in `./db/data` (or a named volume, see [Database storage](#database-storage-linux-vs-windows)) |
+| `laviciacion-db` | `mariadb:12.3.4` (official, pinned) | `127.0.0.1:3307` | Healthcheck gates the API start; data in `./db/data` (or a named volume, see [Database storage](#database-storage-linux-vs-windows)) |
 
 All use `restart: unless-stopped`. API, bot and db read `.env` through `env_file`; the front gets only `API_UPSTREAM` and `DNS_RESOLVER` through `environment:` (it must not see the secrets in `.env`). Logs of api/bot are bind-mounted to `./api/logs` and `./bot/logs`.
 
@@ -84,7 +84,7 @@ With a named volume the data is not in the repo folder: take backups with `maria
 
 ### MariaDB version
 
-`docker-compose.yml` pins **`mariadb:12.3.3`**, the LTS series (supported until June 2029). It used to be `image: mariadb`, which follows whatever is newest at pull time: today that is 13.0, a *rolling* release with a short life, and a server that has pulled once keeps its image until the next `docker compose pull`, so two environments could silently run different versions. The tag is exact on purpose; patch releases of 12.3 arrive as Dependabot pull requests (the compose ecosystem is limited to patches), tested before they are merged.
+`docker-compose.yml` pins **`mariadb:12.3.4`**, the LTS series (supported until June 2029). It used to be `image: mariadb`, which follows whatever is newest at pull time: today that is 13.0, a *rolling* release with a short life, and a server that has pulled once keeps its image until the next `docker compose pull`, so two environments could silently run different versions. The tag is exact on purpose; patch releases of 12.3 arrive as Dependabot pull requests (the compose ecosystem is limited to patches), tested before they are merged.
 
 How the pin is enforced:
 
