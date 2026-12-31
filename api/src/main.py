@@ -29,7 +29,10 @@ if config.SENTRY_URL is not None and config.SENTRY_URL != "":
         dsn=config.SENTRY_URL,
         # a sample is enough for a small private app; errors are always reported
         traces_sample_rate=0.1,
-        profiles_sample_rate=0.1,
+        # profiled while a sampled trace runs; the rate is drawn once per process. The per-transaction option of
+        # Sentry 2 (`profiles_sample_rate`) is gone in 3, whose init refuses an option it does not know
+        profile_session_sample_rate=0.1,
+        profile_lifecycle="trace",
         environment=config.ENVIRONMENT,
         # a checkout build has no release: Sentry would group its errors under a made-up version
         release=None if config.APP_VERSION == "dev" else config.APP_VERSION,
