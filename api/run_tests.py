@@ -37,7 +37,7 @@ CONTAINER = "lavi-test-db"
 PORT = 3399
 PASSWORD = "testpw"
 # the version docker-compose.yml pins is what CI runs against: this one has to follow it
-IMAGE = "mariadb:12.3.3"
+IMAGE = "mariadb:12.3.4"
 DB_URL = f"mysql+pymysql://root:{PASSWORD}@127.0.0.1:{PORT}"
 # a job nobody has timed yet is assumed to be this slow (seconds), so it does not start last by accident
 UNKNOWN_SECONDS = 60.0
