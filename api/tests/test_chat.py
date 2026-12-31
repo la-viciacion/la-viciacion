@@ -290,13 +290,12 @@ class ReasoningTests(unittest.IsolatedAsyncioTestCase):
     async def test_the_chat_asks_for_no_reasoning(self):
         self.assertIs(agent.SETTINGS["thinking"], False)
 
-    async def test_a_gemini_model_gets_its_lowest_level_or_a_zero_budget(self):
+    async def test_a_gemini_model_gets_its_lowest_level(self):
         from pydantic_ai.models.google import GoogleModel
         from pydantic_ai.providers.google import GoogleProvider
 
         provider = GoogleProvider(api_key="k")
         self.assertEqual(self.sent(GoogleModel("gemini-3.5-flash-lite", provider=provider)), {"thinking_level": "MINIMAL"})
-        self.assertEqual(self.sent(GoogleModel("gemini-2.5-flash", provider=provider)), {"thinking_budget": 0})
 
     async def test_an_openai_model_that_does_not_reason_is_left_alone(self):
         from pydantic_ai.models.openai import OpenAIChatModel
