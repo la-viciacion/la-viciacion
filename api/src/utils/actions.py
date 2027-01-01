@@ -344,11 +344,12 @@ def push_has_devices(user_id: int) -> bool:
 
 
 def ranking_snapshot(db: Session) -> dict:
-    """Order of the players (by hours) and of the games (by hours) right now, and the season they are of."""
+    """Order of the players (by hours, only those who have played) and of the games (by hours) right now, and the season
+    they are of."""
     season = seasons.current()
     return {
         "season": season,
-        "players": [row["user_id"] for row in rankings.user_hours_players(db, is_active=True, season=season)],
+        "players": [row["user_id"] for row in rankings.user_hours_players(db, is_active=True, season=season) if row["played_time"]],
         "games": [row["game_id"] for row in time_entries.games_played_time(db, season, is_active=True)],
     }
 
@@ -383,24 +384,27 @@ def _previous_positions(before_ids: list) -> dict:
     return {item: position for position, item in enumerate(before_ids, start=1)}
 
 
-def order_changed(before_ids: list, after_ids: list) -> bool:
-    """Did the relative order of the items present in both lists change?"""
-    common = set(before_ids) & set(after_ids)
-    return [i for i in before_ids if i in common] != [i for i in after_ids if i in common]
+def ranking_line(position: int, previous: int | None, name: str, seconds: int) -> str:
+    """A line of a ranking: who, how long and how they moved. Without a `previous` position they have just entered it:
+    it is said so, because "=" would claim that they were already there while everybody below them falls."""
+    if previous is None:
+        name, arrow = f"🆕 *{utils.escape_markdown(name)}*", "nuevo"
+    else:
+        climbed, arrow = position_change(previous, position)
+        name = decorate_name(name, climbed)
+    return f"{position}. {name}: {utils.format_duration(seconds)} ({arrow})\n"
 
 
 def players_ranking_message(before_ids: list, players: list[dict]) -> str | None:
-    """Message for the players ranking, or None if the order did not change."""
-    after_ids = [p["user_id"] for p in players]
-    if not order_changed(before_ids, after_ids):
-        return None
+    """Message for the players ranking, or None if nobody entered it or moved. Who has not played yet is not in it: an
+    order among players with no hours means nothing."""
+    players = [p for p in players if p["played_time"]]
     previous = _previous_positions(before_ids)
+    if all(previous.get(p["user_id"]) == position for position, p in enumerate(players, start=1)):
+        return None
     msg = "📣 Actualización del ránking de horas 📣\n"
     for position, player in enumerate(players, start=1):
-        climbed, arrow = position_change(previous.get(player["user_id"], position), position)
-        name = decorate_name(str(player["name"]), climbed)
-        hours = utils.format_duration(player["played_time"] or 0)
-        msg += f"{position}. {name}: {hours} ({arrow})\n"
+        msg += ranking_line(position, previous.get(player["user_id"]), str(player["name"]), player["played_time"])
     return msg
 
 
@@ -412,9 +416,7 @@ def games_ranking_message(before_ids: list, games_now: list[dict]) -> str | None
     previous = _previous_positions(before_ids)
     msg = "📣 Actualización del ránking de juegos 📣\n"
     for position, game in enumerate(top, start=1):
-        climbed, arrow = position_change(previous.get(game["game_id"], position), position)
-        name = decorate_name(str(game["name"]), climbed)
-        msg += f"{position}. {name}: {utils.format_duration(game['played_time'])} ({arrow})\n"
+        msg += ranking_line(position, previous.get(game["game_id"]), str(game["name"]), game["played_time"])
     # a game that was in the top 10 and is now 11th has fallen out of it
     if len(games_now) > 10 and previous.get(games_now[10]["game_id"], 11) < 11:
         dropped = games_now[10]
