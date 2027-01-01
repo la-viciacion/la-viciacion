@@ -7,10 +7,10 @@ from pydantic import ValidationError
 from src.crud import data_export
 from src.database import models, schemas
 from src.utils import messages as msg
-from src.utils import seasons
+from tests import clock
 from tests.sqlite_db import make_session
 
-YEAR = seasons.current()
+YEAR = clock.YEAR
 D = datetime.datetime
 
 

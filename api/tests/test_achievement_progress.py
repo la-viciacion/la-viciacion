@@ -4,10 +4,10 @@ import unittest
 from src.crud import achievement_progress as progress
 from src.crud import group
 from src.database import models
-from src.utils import seasons
+from tests import clock
 from tests.sqlite_db import make_session
 
-YEAR = seasons.current()
+YEAR = clock.YEAR
 TODAY = datetime.date(YEAR, 6, 10)
 
 
