@@ -102,6 +102,19 @@ class StoppingATimerTests(unittest.TestCase):
         checks.assert_awaited_once()
         self.assertEqual(checks.await_args.kwargs["user_ids"], [2])
 
+    def test_the_first_session_of_a_player_and_a_game_is_announced_as_new(self):
+        self.db.query(models.GameTimer).filter_by(user_id=2, is_active=False).delete()
+        self.db.add(models.User(id=3, name="Eva", username="eva", is_active=1, is_admin=0))  # has not played
+        self.db.commit()
+        background = self.stop()
+        self.assertEqual(background.tasks[0].args[2], {"season": clock.YEAR, "players": [1], "games": ["g1"]})
+        games, players = self.run_background(background)[0]
+        self.assertIn("1. 🆕 *Quake*: 02h00m (nuevo)", games)
+        self.assertIn("2. ⬇️ *Doom*: 01h00m (↓1)", games)
+        self.assertIn("1. 🆕 *Bob*: 02h00m (nuevo)", players)
+        self.assertIn("2. ⬇️ *Ana*: 01h00m (↓1)", players)
+        self.assertNotIn("Eva", players)
+
     def test_every_message_goes_to_the_group(self):
         bot_chat_ids = []
         with mock.patch.object(my_utils, "_telegram_send", new=mock.AsyncMock(side_effect=lambda bot, chat, text, image=None: bot_chat_ids.append(chat) or True)):

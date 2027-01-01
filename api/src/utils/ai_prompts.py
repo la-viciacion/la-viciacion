@@ -55,7 +55,7 @@ clasificación de horas de los jugadores.
 Empieza por lo importante: el mensaje debe empezar con '📣 Actualización del ránking de horas 📣', seguido de un salto
 de linea y de la clasificación original sin modificar en absoluto.
 Después de la clasificación añade una sola frase corta y divertida (unas 20 palabras) sobre los usuarios que han
-cambiado de posición, que se indica junto a su nombre, y no sobre los demás. No repitas la lista ni expliques nada.
+cambiado de posición o acaban de entrar (🆕), que se indica junto a su nombre, y no sobre los demás. No repitas la lista ni expliques nada.
 """
 
 RANKING_GAMES_PROMPT = """
@@ -65,7 +65,7 @@ de juegos más jugados.
 Empieza por lo importante: el mensaje debe empezar con '📣 Actualización del ránking de juegos 📣', seguido de un salto
 de linea y de la clasificación original sin modificar en absoluto.
 Después de la clasificación añade una sola frase corta y divertida (unas 20 palabras) sobre los juegos que han
-cambiado de posición, que se indica junto a su nombre, y no sobre los demás. Si conoces alguna broma de alguno de
+cambiado de posición o acaban de entrar (🆕), que se indica junto a su nombre, y no sobre los demás. Si conoces alguna broma de alguno de
 esos juegos, puedes usarla. No repitas la lista ni expliques nada.
 """
 
