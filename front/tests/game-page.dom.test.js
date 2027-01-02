@@ -434,3 +434,34 @@ test('a description carries no mark of its language or its source', async () => 
   assert.doesNotMatch(document.querySelector('#gmDesc').textContent, /En inglés/);
   assert.equal(document.querySelector('#gmDesc .pf-tag'), null);
 });
+
+const PLAY = { 'GET /games/celeste/overview': OVERVIEW, 'GET /users/photo/': json({ detail: 'no' }, 404), 'GET /utils/platforms': [{ id: 'pc', name: 'PC' }, { id: 'switch', name: 'Switch' }], 'POST /timers/start': { id: 1 } };
+const openWith = async (routes) => {
+  const requests = installApi({ ...PLAY, ...routes });
+  await page.render({ main: main(), user: { id: 1, username: 'ana' } });
+  for (let i = 0; i < 4; i += 1) await settle();
+  return requests;
+};
+
+test('a game played before starts with one press on its last platform, and its buttons leave while the timer runs', async () => {
+  let playing = [];
+  const requests = await openWith({ 'GET /timers/history/1/platforms/celeste': { has_history: true, platforms: ['switch'] }, 'GET /timers/now-playing': () => playing });
+  assert.deepEqual(text('#gmPlay button'), ['Jugar en Switch', 'Otra plataforma', 'Sesión manual']);
+  playing = [{ user_id: 1, game_id: 'celeste', game_name: 'Celeste', start_time: new Date().toISOString(), stale: false }];
+  document.querySelector('[data-play]').click();
+  for (let i = 0; i < 8; i += 1) await settle();
+  assert.deepEqual(requests.find((c) => c.method === 'POST').body, { user_id: 1, game_id: 'celeste', platform: 'switch' });
+  assert.equal(document.querySelector('#gmPlay').hidden, true);
+  const { refresh } = await import('../js/lib/presence.js');
+  playing = [];
+  await refresh();
+  assert.equal(document.querySelector('#gmPlay').hidden, false);
+});
+
+test('a game never played asks for the platform', async () => {
+  await openWith({ 'GET /timers/history/1/platforms/celeste': { has_history: false, platforms: [] }, 'GET /timers/now-playing': [] });
+  assert.deepEqual(text('#gmPlay button'), ['Jugar', 'Sesión manual']);
+  document.querySelector('[data-play]').click();
+  assert.deepEqual(text('[data-platform]'), ['PC', 'Switch']);
+  document.querySelector('[data-close]').click();
+});
