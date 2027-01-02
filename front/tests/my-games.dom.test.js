@@ -63,9 +63,8 @@ test('the rows have the buttons of the summary list', async () => {
 test('a button that asks to confirm names its action, since on a phone only the icon shows', async () => {
   await open();
   const row = '.pf-game[data-id="2"]';
-  document.querySelector(`${row} [data-action="complete"]`).click();
   document.querySelector(`${row} [data-action="abandon"]`).click();
-  assert.deepEqual(text(`${row} [data-armed] .pf-label`), ['¿Completar?', '¿Abandonar?']);
+  assert.deepEqual(text(`${row} [data-armed] .pf-label`), ['¿Abandonar?']);
 });
 
 test('the random rating asks for the unrated games, one after another, saving each', async () => {
@@ -256,12 +255,12 @@ test('the filters button says how many are on, without counting the search', asy
   assert.deepEqual(text('[data-filter] option[value=""]'), ['Temporada: todas', 'Estado: todos', 'Nota: todas', 'Plataforma: todas']);
 });
 
-test('a game of several seasons is one row with a line per season, each with its own sessions and what can still be done', async () => {
+test('a game of several seasons is one row with a line per season, each with its own sessions', async () => {
   const gt = (id, season, over) => entry(id, { game_id: 'gt', game_name: 'GT7', season, ...over });
   const closed = { can_complete: false, can_abandon: false, complete_blocked: 'closed_season' };
   const session = { id: 70, game_id: 'gt', season: 2024, is_active: false, start_time: '2024-05-01T10:00:00', duration_seconds: 7200 };
   await open({
-    'GET /users/ana/library': { season: 2026, total: 4, items: [gt(1, 2026, { can_abandon: false }), gt(2, 2025), gt(3, 2024, { ...closed, completed: true }), entry(8)] },
+    'GET /users/ana/library': { season: 2026, total: 4, items: [gt(1, 2026, { can_abandon: false }), gt(2, 2025, closed), gt(3, 2024, { ...closed, completed: true }), entry(8)] },
     'GET /timers/history/1': [session],
   });
   assert.deepEqual(names(), ['GT7', 'Juego 8']);
@@ -272,9 +271,8 @@ test('a game of several seasons is one row with a line per season, each with its
   assert.deepEqual(text('.pf-game[data-id="1"] .pf-game-actions .pf-label'), ['Por temporada (3)', 'Puntuar', 'Marcar completado']);
   assert.deepEqual(text('.pf-by-season-text strong'), ['2026', '2025', '2024']);
   const buttons = [...row().querySelectorAll('.pf-by-season-actions')].map((el) => text('.pf-label', el));
-  assert.deepEqual(buttons, [['Sesiones'], ['Sesiones', 'Marcar completado', 'Abandonar'], ['Sesiones']]); // 2025 is still open
+  assert.deepEqual(buttons, [['Sesiones'], ['Sesiones'], ['Sesiones']]);
   assert.deepEqual(text('.pf-by-season-text .pf-tag').map((t) => t.replace(/ el .*/, '')), ['En curso', 'Sin completar', 'Completado']); // a past season is not "in progress"
-  assert.deepEqual(text('.pf-by-season-note'), ['Puedes completarlo en 2025 hasta el 5 de enero.']);
   row().querySelector('.pf-by-season').click();
   assert.equal(row().classList.contains('unfolded'), true);
   row().querySelector('[data-action="sessions"][data-id="3"]').click();
@@ -284,4 +282,33 @@ test('a game of several seasons is one row with a line per season, each with its
   filter('season', '2025');
   assert.match(document.querySelector('.pf-game[data-id="2"] .pf-meta').textContent, /Tiempo\s*1 h/);
   assert.equal(document.querySelector('.pf-by-seasons'), null);
+});
+
+test('completing asks for the day, today unless another is chosen, and then offers to rate the game', async () => {
+  const calls = await open({ 'PATCH /users/ana/library/2/completion': {} });
+  document.querySelector('.pf-game[data-id="2"] [data-action="completion"]').click();
+  const form = document.querySelector('.pf-done-form');
+  assert.equal(form.elements.date.value, new Date().toLocaleDateString('sv-SE'));
+  assert.deepEqual(text('button', form), ['Completar', 'Cancelar']);
+  form.elements.date.value = '2026-03-04';
+  form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  await settle();
+  assert.deepEqual(calls.find((c) => c.method === 'PATCH').body, { completed: true, completed_date: '2026-03-04' });
+  assert.match(text('.toast').at(-1), /«Juego 2» marcado como completado/);
+  assert.notEqual(document.querySelector('.pf-game[data-id="2"] [data-score-form]'), null);
+});
+
+test('a completed game has the same button, switched on: it opens its day, to change it or to take the completion off', async () => {
+  const calls = await open({
+    'GET /users/ana/library': { season: 2026, total: 1, items: [entry(1, { completed: true, completed_date: '2026-05-01', can_complete: false, can_abandon: false })] },
+    'PATCH /users/ana/library/1/completion': {},
+  });
+  assert.deepEqual(text('.pf-game-actions .pf-label'), ['Sesiones', 'Puntuar', 'Completado']);
+  document.querySelector('[data-action="completion"]').click();
+  const form = document.querySelector('.pf-done-form');
+  assert.equal(form.elements.date.value, '2026-05-01');
+  assert.deepEqual(text('button', form), ['Guardar fecha', 'Desmarcar', 'Cancelar']);
+  form.querySelector('[data-action="uncomplete"]').click();
+  await settle();
+  assert.deepEqual(calls.find((c) => c.method === 'PATCH').body, { completed: false });
 });
