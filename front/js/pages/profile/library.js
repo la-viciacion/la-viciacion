@@ -2,11 +2,10 @@
 //   - Resumen: the games of the season on screen (every season for the total), most recently played first
 //   - Mis juegos (`filterable`): every game of every season, with filters and the random rating
 // What a row offers:
-//   - a pending game of the current season can be marked as completed
-//   - any game can be rated (1-100, one rating per game, shown on every entry of it), also right
-//     after completing it
-//   - a completed game of the current season lets you change the completion date or unmark it;
-//     once its season is closed (the one that has just ended, on 5 January) the completion is frozen
+//   - a game of the current season can be marked as completed, on the day chosen in a form that says today; the same button,
+//     then on, opens it again to change the day or unmark it. Once the year ends the completion is frozen (the sessions can
+//     be corrected until 5 January)
+//   - any game can be rated (1-100, one rating per game, shown on every entry of it), also right after completing it
 //   - a pending game of the current season can be given up (and taken back) with the "Abandonar" (and "Retomar") button of
 //     its row. Playing it again resumes it by itself
 //   - a game is one row, whatever the platforms (the API groups them) and the seasons it was played in (groupGames): the
@@ -26,7 +25,7 @@ import { ensurePlatforms, platformName } from '../../lib/platforms.js';
 import { SCORE_HINT, SCORE_MAX, SCORE_MIN, parseScore, saveScore } from '../../lib/score.js';
 import * as seasons from '../../lib/seasons.js';
 import { infoTip } from '../../ui/info-tip.js';
-import { iconCalendar, iconCircleCheck, iconClock, iconDots, iconFilter, iconFlag, iconStar, iconUndo } from '../../ui/icons.js';
+import { iconCircleCheck, iconClock, iconDots, iconFilter, iconFlag, iconStar, iconUndo } from '../../ui/icons.js';
 import { showValue } from '../../ui/library-value.js';
 import { scoreBadge } from '../../ui/score-badge.js';
 import { toast } from '../../ui/toast.js';
@@ -85,8 +84,8 @@ function scoreForm(g) {
 
 // A row button: an icon plus its label. On a phone they are folded behind the "..." of the row. A button that asks to
 // confirm names the action in its question.
-function act(action, id, icon, label, { primary = false, title = label, extra = '', confirm = '' } = {}) {
-  return html`<button class="pf-btn ${primary ? 'primary' : ''}" data-action="${action}" data-id="${id}" data-label="${label}" data-confirm="${confirm}" title="${title}" aria-label="${title}" ${raw(extra)}>${icon()}<span class="pf-label">${label}</span></button>`;
+function act(action, id, icon, label, { primary = false, title = label, extra = '', confirm = '', on = false } = {}) {
+  return html`<button class="pf-btn ${primary ? 'primary' : ''} ${on ? 'on' : ''}" data-action="${action}" data-id="${id}" data-label="${label}" data-confirm="${confirm}" title="${title}" aria-label="${title}" ${raw(extra)}>${icon()}<span class="pf-label">${label}</span></button>`;
 }
 
 // Abandoning a game (or taking it back) is one more button of the row, with the others.
@@ -295,18 +294,15 @@ export function createLibrary(el, options) {
   }
 
   // ── Templates ─────────────────────────────────────────────
-  // Latest day a completion may be dated: today, or the end of a past season.
-  const maxDate = (g) => {
-    const today = new Date().toLocaleDateString('sv-SE');
-    return g.season === season ? today : `${g.season}-12-31`;
-  };
-
+  // Completing a game and what can be done once it is: its day, today unless another is chosen, and taking it off.
   function dateForm(g) {
+    const today = new Date().toLocaleDateString('sv-SE');
     const min = g.started_date && g.started_date.startsWith(String(g.season)) ? g.started_date : `${g.season}-01-01`;
     return html`
-      <form class="pf-date-form" data-id="${g.id}">
-        <input class="adm-input" type="date" name="date" value="${g.completed_date || ''}" min="${min}" max="${maxDate(g)}" required />
-        <button class="pf-btn primary" type="submit">Guardar</button>
+      <form class="pf-date-form pf-done-form" data-id="${g.id}">
+        <label>Completado el <input class="adm-input" type="date" name="date" value="${g.completed_date || today}" min="${min}" max="${today}" required /></label>
+        <button class="pf-btn primary" type="submit">${g.completed ? 'Guardar fecha' : 'Completar'}</button>
+        ${g.completed ? html`<button class="pf-btn" type="button" data-action="uncomplete" data-id="${g.id}">Desmarcar</button>` : ''}
         <button class="pf-btn" type="button" data-action="cancel-date">Cancelar</button>
       </form>`;
   }
@@ -316,13 +312,14 @@ export function createLibrary(el, options) {
   // What can be done with an entry: completing it, giving it up and the way back from both
   function completionActions(g) {
     if (g.can_complete) {
-      return html`${act('complete', g.id, () => iconCircleCheck(18), 'Marcar completado', { confirm: '¿Completar?' })}${abandonButtons(g)}`;
+      return html`${act('completion', g.id, () => iconCircleCheck(18), 'Marcar completado')}${abandonButtons(g)}`;
     }
     if (!g.completed) {
       return html`<button class="pf-btn" disabled title="${blockedReason(g, season)}" aria-label="Marcar completado: ${blockedReason(g, season)}">${iconCircleCheck(18)}<span class="pf-label">Marcar completado</span></button>${abandonButtons(g)}`;
     }
     if (g.complete_blocked === 'closed_season') return '';
-    return html`${act('edit-date', g.id, iconCalendar, 'Cambiar fecha')}${act('uncomplete', g.id, iconUndo, 'Desmarcar', { confirm: '¿Desmarcar?' })}`;
+    // the same button, now on: it opens the same form, with its day and the way back
+    return act('completion', g.id, () => iconCircleCheck(18), 'Completado', { title: 'Completado: cambiar la fecha o desmarcarlo', on: true });
   }
 
   function actions(g) {
@@ -330,20 +327,16 @@ export function createLibrary(el, options) {
     return html`${g.seasons.length > 1 ? bySeason : sessionsButton(g)}${act('rate', g.id, iconStar, g.score == null ? 'Puntuar' : 'Cambiar nota')}${completionActions(g)}`;
   }
 
-  // A game played in several seasons: what was done in each. The one before the running one can still be changed in the
-  // first days of January, and its buttons are here: those of the row are the latest season's.
-  const pastTag = (entry) => (entry.completed || entry.abandoned ? status(entry) : html`<span class="pf-tag muted" title="Se quedó a medias en esa temporada.">Sin completar</span>`);
-
+  // A game played in several seasons: what was done in each, with its sessions. What can be completed or given up is
+  // only the running season's, with the buttons of the row.
   function seasonLines(g) {
     if (g.seasons.length < 2) return '';
     return html`
       <ul class="pf-by-seasons">
-        ${g.seasons.map((entry, i) => html`
+        ${g.seasons.map((entry) => html`
           <li>
-            <div class="pf-by-season-text"><strong>${entry.season}</strong> <span>${formatDuration(entry.played_time)}</span> ${entry.season < season ? pastTag(entry) : status(entry)}</div>
-            <div class="pf-by-season-actions">${sessionsButton(entry)}${i && entry.complete_blocked !== 'closed_season' ? completionActions(entry) : ''}</div>
-            ${i && entry.can_complete ? html`<div class="pf-sub pf-by-season-note">Puedes completarlo en ${entry.season} hasta el ${seasons.GRACE_DAYS} de enero.</div>` : ''}
-            ${i && editing === entry.id ? dateForm(entry) : ''}
+            <div class="pf-by-season-text"><strong>${entry.season}</strong> <span>${formatDuration(entry.played_time)}</span> ${status(entry)}</div>
+            <div class="pf-by-season-actions">${sessionsButton(entry)}</div>
             ${sessionList(entry)}
           </li>`)}
       </ul>`;
@@ -549,13 +542,7 @@ export function createLibrary(el, options) {
         return loadMore().catch((err) => { button.disabled = false; flash(err.message); });
       case 'random-rate':
         return rateAtRandom();
-      case 'complete':
-        if (!armed(button, button.dataset.label)) return;
-        button.disabled = true;
-        setLabel(button, 'Completando…');
-        return setCompletion(id, { completed: true }, `«${items.find((g) => g.id === id)?.game_name}» marcado como completado`, true);
       case 'uncomplete':
-        if (!armed(button, button.dataset.label)) return;
         button.disabled = true;
         return setCompletion(id, { completed: false }, 'Marcado como no completado');
       case 'abandon':
@@ -576,7 +563,7 @@ export function createLibrary(el, options) {
         if (entry && session) openSessionForm({ game: { id: entry.game_id, name: entry.game_name }, session });
         return;
       }
-      case 'edit-date':
+      case 'completion':
         editing = id;
         rating = null;
         return draw();
@@ -614,9 +601,11 @@ export function createLibrary(el, options) {
       if (score == null || Number.isNaN(score)) return flash(SCORE_HINT);
       return rate(Number(form.dataset.id), score);
     }
-    const date = form.date.value;
+    const date = form.elements.date.value;
     if (!date) return flash('Elige una fecha');
-    return setCompletion(Number(form.dataset.id), { completed: true, completed_date: date }, 'Fecha actualizada');
+    const entry = items.find((g) => g.id === Number(form.dataset.id));
+    form.querySelector('[type="submit"]').disabled = true;
+    return setCompletion(entry.id, { completed: true, completed_date: date }, entry.completed ? 'Fecha actualizada' : `«${entry.game_name}» marcado como completado`, !entry.completed);
   }
 
   return { init, showSeason, reload };
