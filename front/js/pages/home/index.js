@@ -1,6 +1,7 @@
 // Home: time tracking (timer card + latest games).
 import { html, mount } from '../../lib/html.js';
 import { ensurePlatforms } from '../../lib/platforms.js';
+import { refresh as refreshPresence } from '../../lib/presence.js';
 import { closeAllModals } from '../../ui/modal.js';
 import { openCompletion } from './completion.js';
 import { showMyChallenges } from './challenges.js';
@@ -14,6 +15,7 @@ export const active = 'home';
 /** Re-render only the timer card and the history, keeping the page in place. */
 async function refresh() {
   stopClock();
+  refreshPresence(); // the other pages show the timer from there
   await loadHistory(true, loadTimerCard());
 }
 
