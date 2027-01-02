@@ -255,3 +255,31 @@ test('the filters button says how many are on, without counting the search', asy
   assert.equal(button().textContent.trim(), 'Filtros (2)');
   assert.deepEqual(text('[data-filter] option[value=""]'), ['Temporada: todas', 'Estado: todos', 'Nota: todas', 'Plataforma: todas']);
 });
+
+test('a game of several seasons is one row with a line per season, each with its own sessions and what can still be done', async () => {
+  const gt = (id, season, over) => entry(id, { game_id: 'gt', game_name: 'GT7', season, ...over });
+  const closed = { can_complete: false, can_abandon: false, complete_blocked: 'closed_season' };
+  const session = { id: 70, game_id: 'gt', season: 2024, is_active: false, start_time: '2024-05-01T10:00:00', duration_seconds: 7200 };
+  await open({
+    'GET /users/ana/library': { season: 2026, total: 4, items: [gt(1, 2026, { can_abandon: false }), gt(2, 2025), gt(3, 2024, { ...closed, completed: true }), entry(8)] },
+    'GET /timers/history/1': [session],
+  });
+  assert.deepEqual(names(), ['GT7', 'Juego 8']);
+  assert.match(document.querySelector('.pf-lib-count').textContent, /^2 juegos$/);
+  const row = () => document.querySelector('.pf-game[data-id="1"]');
+  assert.match(row().querySelector('.pf-meta').textContent, /Tiempo\s*3 h/);
+  assert.match(row().querySelector('.pf-game-title').textContent, /Completado en 2024/);
+  assert.deepEqual(text('.pf-game[data-id="1"] .pf-game-actions .pf-label'), ['Por temporada (3)', 'Puntuar', 'Marcar completado']);
+  assert.deepEqual(text('.pf-by-season-text strong'), ['2026', '2025', '2024']);
+  const buttons = [...row().querySelectorAll('.pf-by-season-actions')].map((el) => text('.pf-label', el));
+  assert.deepEqual(buttons, [['Sesiones'], ['Sesiones', 'Marcar completado', 'Abandonar'], ['Sesiones']]); // 2025 is still open
+  row().querySelector('.pf-by-season').click();
+  assert.equal(row().classList.contains('unfolded'), true);
+  row().querySelector('[data-action="sessions"][data-id="3"]').click();
+  await settle();
+  assert.match(row().querySelector('.pf-by-seasons li:last-child .pf-sessions').textContent, /2 h/);
+  assert.equal(row().querySelectorAll('.pf-sessions').length, 1);
+  filter('season', '2025');
+  assert.match(document.querySelector('.pf-game[data-id="2"] .pf-meta').textContent, /Tiempo\s*1 h/);
+  assert.equal(document.querySelector('.pf-by-seasons'), null);
+});

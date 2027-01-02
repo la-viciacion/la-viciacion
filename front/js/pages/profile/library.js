@@ -9,8 +9,8 @@
 //     once its season is closed (the one that has just ended, on 5 January) the completion is frozen
 //   - a pending game of the current season can be given up (and taken back) with the "Abandonar" (and "Retomar") button of
 //     its row. Playing it again resumes it by itself
-//   - a game played on several platforms in a season is one row (the API groups its entries); the buttons act on
-//     the entry the API picked to stand for them
+//   - a game is one row, whatever the platforms (the API groups them) and the seasons it was played in (groupGames): the
+//     time is that of all of them, the buttons act on the latest and each season has its line, with its sessions, folded
 //   - "Sesiones" lists the sessions of the entry (game and season); those of the current season
 //     can be corrected or deleted there
 // The API enforces the rules (once per game and season, current season only for completing,
@@ -19,10 +19,10 @@ import { api, jsonRequest } from '../../lib/api.js';
 import { blockedReason } from '../../lib/completion.js';
 import { formatDate, formatDateTime, formatDuration, formatRelative } from '../../lib/format.js';
 import { html, mount, raw } from '../../lib/html.js';
-import { ALMOST_CAP, ALMOST_SHARE, FORGOTTEN_DAYS, NO_FILTERS, NO_PLATFORM, SHORT_SECONDS, STATES, STATE_HELP, daysSincePlayed, entryPlatforms, entryState, filterEntries, nextUp, unratedGames } from '../../lib/library-filter.js';
+import { ALMOST_CAP, ALMOST_SHARE, FORGOTTEN_DAYS, NO_FILTERS, NO_PLATFORM, SHORT_SECONDS, STATES, STATE_HELP, daysSincePlayed, entryPlatforms, entryState, filterGames, nextUp, unratedGames } from '../../lib/library-filter.js';
 import { gameHref } from '../../lib/links.js';
 import { inputValue, paidText, parseEuros } from '../../lib/money.js';
-import { platformName } from '../../lib/platforms.js';
+import { ensurePlatforms, platformName } from '../../lib/platforms.js';
 import { SCORE_HINT, SCORE_MAX, SCORE_MIN, parseScore, saveScore } from '../../lib/score.js';
 import * as seasons from '../../lib/seasons.js';
 import { infoTip } from '../../ui/info-tip.js';
@@ -43,8 +43,14 @@ const thumb = (g) => (g.image_url
   ? html`<img src="${g.image_url}" alt="" class="pf-thumb" loading="lazy" />`
   : html`<div class="pf-thumb pf-thumb-placeholder" aria-hidden="true">🎮</div>`);
 
+// The seasons of a game that were completed before the one its state tells about
+function completedBefore(g) {
+  const years = g.completed ? [] : g.seasons.filter((entry) => entry.completed).map((entry) => entry.season).reverse();
+  return years.length ? html`<span class="pf-tag done">Completado en ${new Intl.ListFormat('es').format(years.map(String))}</span>` : '';
+}
+
 function status(g) {
-  const state = entryState(g);
+  const state = g.state ?? entryState(g);
   const help = STATE_HELP[state];
   switch (state) {
     case 'completed':
@@ -182,6 +188,8 @@ export function createLibrary(el, options) {
   let list = el; // where the rows go: the whole element, or below the filters
 
   const path = (suffix = '') => `/users/${encodeURIComponent(username)}/library${suffix}`;
+  // the total is put together from every season, so it needs them all (and pages by itself)
+  const whole = () => filterable || shown === seasons.ALL;
   const seasonQuery = () => (shown === seasons.ALL ? '' : `&season=${shown}`);
 
   // the row may be anywhere in a long list: a line above or below it would go unseen
@@ -211,7 +219,7 @@ export function createLibrary(el, options) {
   }
 
   // Fetch the first `count` entries again (keeps what was already shown).
-  async function load(count = filterable ? Infinity : Math.max(PAGE, items.length)) {
+  async function load(count = whole() ? Infinity : Math.max(PAGE, items.length)) {
     try {
       const page = await fetchEntries(count);
       if (!page) return;
@@ -303,16 +311,39 @@ export function createLibrary(el, options) {
       </form>`;
   }
 
-  function actions(g) {
-    const sessionsButton = html`${act('sessions', g.id, iconClock, 'Sesiones', { extra: `aria-expanded="${sessions.has(g.id)}"` })}${act('rate', g.id, iconStar, g.score == null ? 'Puntuar' : 'Cambiar nota')}`;
+  const sessionsButton = (g) => act('sessions', g.id, iconClock, 'Sesiones', { extra: `aria-expanded="${sessions.has(g.id)}"` });
+
+  // What can be done with an entry: completing it, giving it up and the way back from both
+  function completionActions(g) {
     if (g.can_complete) {
-      return html`${sessionsButton}${act('complete', g.id, () => iconCircleCheck(18), 'Marcar completado', { confirm: '¿Completar?' })}${abandonButtons(g)}`;
+      return html`${act('complete', g.id, () => iconCircleCheck(18), 'Marcar completado', { confirm: '¿Completar?' })}${abandonButtons(g)}`;
     }
     if (!g.completed) {
-      return html`${sessionsButton}<button class="pf-btn" disabled title="${blockedReason(g, season)}" aria-label="Marcar completado: ${blockedReason(g, season)}">${iconCircleCheck(18)}<span class="pf-label">Marcar completado</span></button>${abandonButtons(g)}`;
+      return html`<button class="pf-btn" disabled title="${blockedReason(g, season)}" aria-label="Marcar completado: ${blockedReason(g, season)}">${iconCircleCheck(18)}<span class="pf-label">Marcar completado</span></button>${abandonButtons(g)}`;
     }
-    if (g.complete_blocked === 'closed_season') return sessionsButton;
-    return html`${sessionsButton}${act('edit-date', g.id, iconCalendar, 'Cambiar fecha')}${act('uncomplete', g.id, iconUndo, 'Desmarcar', { confirm: '¿Desmarcar?' })}`;
+    if (g.complete_blocked === 'closed_season') return '';
+    return html`${act('edit-date', g.id, iconCalendar, 'Cambiar fecha')}${act('uncomplete', g.id, iconUndo, 'Desmarcar', { confirm: '¿Desmarcar?' })}`;
+  }
+
+  function actions(g) {
+    const bySeason = html`<button class="pf-btn pf-by-season" type="button" data-action="unfold" data-id="${g.id}" aria-expanded="${String(unfolded.has(g.id))}">${iconClock()}<span class="pf-label">Por temporada (${g.seasons.length})</span></button>`;
+    return html`${g.seasons.length > 1 ? bySeason : sessionsButton(g)}${act('rate', g.id, iconStar, g.score == null ? 'Puntuar' : 'Cambiar nota')}${completionActions(g)}`;
+  }
+
+  // A game played in several seasons: what was done in each. The one before the running one can still be changed in the
+  // first days of January, and its buttons are here: those of the row are the latest season's.
+  function seasonLines(g) {
+    if (g.seasons.length < 2) return '';
+    return html`
+      <ul class="pf-by-seasons">
+        ${g.seasons.map((entry, i) => html`
+          <li>
+            <div class="pf-by-season-text"><strong>${entry.season}</strong> <span>${formatDuration(entry.played_time)}</span> ${status(entry)}</div>
+            <div class="pf-by-season-actions">${sessionsButton(entry)}${i && entry.complete_blocked !== 'closed_season' ? completionActions(entry) : ''}</div>
+            ${i && editing === entry.id ? dateForm(entry) : ''}
+            ${sessionList(entry)}
+          </li>`)}
+      </ul>`;
   }
 
   // The sessions of an entry; the API only lets you change those of an open season (seasons.isOpen).
@@ -334,11 +365,12 @@ export function createLibrary(el, options) {
   }
 
   function row(g) {
+    const ratingIt = g.seasons.some((entry) => entry.id === rating);
     return html`
       <div class="pf-game ${g.complete_blocked ? 'locked' : ''} ${unfolded.has(g.id) ? 'unfolded' : ''}" data-id="${g.id}">
         ${thumb(g)}
         <div class="pf-row-main">
-          <div class="pf-game-title"><strong><a class="game-link" href="${gameHref(g.game_id)}">${g.game_name}</a></strong> ${scoreBadge(g.score)} ${status(g)}</div>
+          <div class="pf-game-title"><strong><a class="game-link" href="${gameHref(g.game_id)}">${g.game_name}</a></strong> ${scoreBadge(g.score)} ${status(g)} ${completedBefore(g)}</div>
           <div class="pf-platforms">${entryPlatforms(g).length ? entryPlatforms(g).map((p) => html`<span class="pf-chip">${p.name}</span>`) : html`<span class="pf-chip muted">Sin plataforma</span>`}</div>
           <dl class="pf-meta">
             <div><dt>Tiempo</dt><dd>${formatDuration(g.played_time)}</dd></div>
@@ -347,22 +379,23 @@ export function createLibrary(el, options) {
           </dl>
           ${g.complete_blocked ? html`<div class="pf-lock">🔒 ${blockedReason(g, season)}</div>` : ''}
           ${editing === g.id ? dateForm(g) : ''}
-          ${rating === g.id ? scoreForm(g) : ''}
+          ${ratingIt ? scoreForm(g) : ''}
         </div>
         <button class="pf-btn pf-game-more" type="button" data-action="unfold" data-id="${g.id}" aria-expanded="${String(unfolded.has(g.id))}" aria-label="Opciones de ${g.game_name}">${iconDots()}</button>
-        <div class="pf-game-actions">${editing === g.id || rating === g.id ? '' : html`${actions(g)}${filterable && (g.platforms ?? []).length ? act('price', g.id, euroIcon, 'Precio', { extra: `aria-expanded="${pricing === g.id}"` }) : ''}`}</div>
-        ${sessionList(g)}
+        <div class="pf-game-actions">${editing === g.id || ratingIt ? '' : html`${actions(g)}${filterable && (g.platforms ?? []).length ? act('price', g.id, euroIcon, 'Precio', { extra: `aria-expanded="${pricing === g.id}"` }) : ''}`}</div>
+        ${g.seasons.length > 1 ? seasonLines(g) : sessionList(g)}
         ${pricing === g.id ? priceForm(g) : ''}
       </div>`;
   }
 
   function draw() {
-    const matching = filterable ? filterEntries(items, filters) : items;
-    const remaining = filterable ? matching.length - Math.min(visible, matching.length) : total - items.length;
-    if (filterable) el.querySelector('.pf-lib-count').textContent = matching.length === items.length ? `${items.length} juegos` : `${matching.length} de ${items.length} juegos`;
+    const matching = filterGames(items, filters);
+    const remaining = whole() ? matching.length - Math.min(visible, matching.length) : total - items.length;
+    const games = new Set(items.map((g) => g.game_id)).size;
+    if (filterable) el.querySelector('.pf-lib-count').textContent = matching.length === games ? `${games} juegos` : `${matching.length} de ${games} juegos`;
     mount(list, html`
       <div class="pf-card">
-        ${matching.length ? matching.slice(0, filterable ? visible : matching.length).map(row) : html`<div class="pf-empty">No hay juegos en esta selección.</div>`}
+        ${matching.length ? matching.slice(0, whole() ? visible : matching.length).map(row) : html`<div class="pf-empty">No hay juegos en esta selección.</div>`}
         ${remaining > 0 ? html`<button class="pf-btn" data-action="more">Mostrar más (${remaining})</button>` : ''}
       </div>`);
   }
@@ -372,16 +405,19 @@ export function createLibrary(el, options) {
     const out = !unfolded.has(id);
     if (out) unfolded.add(id);
     else unfolded.delete(id);
-    if (!out && (sessions.delete(id) || pricing === id)) {
+    const game = items.find((g) => g.id === id).game_id;
+    const shut = out ? [] : items.filter((g) => g.game_id === game && sessions.delete(g.id));
+    if (shut.length || (!out && pricing === id)) {
       if (pricing === id) pricing = null;
       return draw();
     }
-    button.setAttribute('aria-expanded', String(out));
-    button.closest('.pf-game').classList.toggle('unfolded', out);
+    const line = button.closest('.pf-game');
+    line.classList.toggle('unfolded', out);
+    line.querySelectorAll('[data-action="unfold"]').forEach((b) => b.setAttribute('aria-expanded', String(out)));
   }
 
   async function loadMore() {
-    if (filterable) {
+    if (whole()) {
       visible += step;
       return draw();
     }
@@ -409,7 +445,10 @@ export function createLibrary(el, options) {
   }
 
   async function loadSessions(entry) {
-    const all = await api(`/timers/history/${userId}?game_id=${encodeURIComponent(entry.game_id)}&limit=500`);
+    const [all] = await Promise.all([
+      api(`/timers/history/${userId}?game_id=${encodeURIComponent(entry.game_id)}&limit=500`),
+      ensurePlatforms(), // their names: a session only carries the id
+    ]);
     sessions.set(entry.id, (all || []).filter((s) => !s.is_active && s.season === entry.season));
   }
 

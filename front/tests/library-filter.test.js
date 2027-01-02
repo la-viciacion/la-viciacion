@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { STATES, STATE_HELP, daysSincePlayed, entryPlatforms, entryState, filterEntries, nextUp, openGames, shuffle, unratedGames } from '../js/lib/library-filter.js';
+import { STATES, STATE_HELP, daysSincePlayed, entryPlatforms, entryState, filterGames, groupGames, nextUp, openGames, shuffle, unratedGames } from '../js/lib/library-filter.js';
 
 const e = (over) => ({ id: 1, game_id: 'a', game_name: 'Celeste', season: 2026, platform_id: 1, score: null, completed: false, abandoned: false, complete_blocked: null, played_time: 60, ...over });
 
@@ -17,7 +17,7 @@ test('filters combine, search ignores case and accents, and the order is kept', 
     e({ id: 2, game_id: 'b', game_name: 'Hades', season: 2025, completed: true, platform_id: null }),
     e({ id: 3, game_id: 'c', game_name: 'Poképark', platform_id: 2 }),
   ];
-  const ids = (filters) => filterEntries(list, filters).map((g) => g.id);
+  const ids = (filters) => filterGames(list, filters).map((g) => g.id);
   assert.deepEqual(ids({}), [1, 2, 3]);
   assert.deepEqual(ids({ q: 'POKEM' }), [1]);
   assert.deepEqual(ids({ season: '2025' }), [2]);
@@ -52,7 +52,7 @@ test('a row that stands for several platforms matches the filter of any of them'
     e({ id: 2, game_id: 'b', platform_id: 3, platforms: [{ id: 3, name: 'PC' }] }),
     e({ id: 3, game_id: 'c', platform_id: null, platforms: [] }),
   ];
-  const ids = (platform) => filterEntries(list, { platform }).map((g) => g.id);
+  const ids = (platform) => filterGames(list, { platform }).map((g) => g.id);
   assert.deepEqual(ids('1'), [1]);
   assert.deepEqual(ids('2'), [1]);
   assert.deepEqual(ids('3'), [2]);
@@ -81,9 +81,9 @@ test('a pending entry is playing, paused after 30 days without playing or backlo
 });
 
 test('the filter by state knows the new ones', () => {
-  const list = [e({ id: 1, last_played: daysAgo(1) }), e({ id: 2, last_played: daysAgo(40) }), e({ id: 3, played_time: 0, last_played: null })];
+  const list = [e({ id: 1, last_played: daysAgo(1) }), e({ id: 2, game_id: 'b', last_played: daysAgo(40) }), e({ id: 3, game_id: 'c', played_time: 0, last_played: null })];
   assert.deepEqual(STATES.map(([value]) => value), ['playing', 'paused', 'backlog', 'completed', 'abandoned', 'unfinished']);
-  const ids = (state) => filterEntries(list, { state }, NOW).map((g) => g.id);
+  const ids = (state) => filterGames(list, { state }, NOW).map((g) => g.id);
   assert.deepEqual([ids('playing'), ids('paused'), ids('backlog')], [[1], [2], [3]]);
 });
 
@@ -133,4 +133,24 @@ test('"¿Qué juego sigo?" sorts the open games into almost finished, forgotten 
 test('with nothing to suggest every list is empty', () => {
   assert.deepEqual(nextUp([], NOW), { almost: [], forgotten: [], short: [] });
   assert.deepEqual(nextUp([e({ completed: true })], NOW), { almost: [], forgotten: [], short: [] });
+});
+
+test('a game is one item, whatever its seasons: the latest says where it stands, the time and the platforms are of all', () => {
+  const pc = { id: 1, name: 'PC', price_cents: 1000 };
+  const list = [
+    e({ id: 5, season: 2026, played_time: 0, last_played: null, platforms: [pc] }),
+    e({ id: 9, game_id: 'b' }),
+    e({ id: 2, season: 2024, played_time: 30, completed: true, complete_blocked: 'closed_season', last_played: daysAgo(900), platforms: [pc] }),
+    e({ id: 3, season: 2025, played_time: 50, complete_blocked: 'closed_season', last_played: daysAgo(400), platforms: [{ id: 2, name: 'Switch' }] }),
+  ];
+  const [game, other] = groupGames(list, NOW);
+  assert.deepEqual([game.id, game.played_time, game.last_played, game.state], [5, 80, daysAgo(400), 'backlog']);
+  assert.deepEqual(game.platforms.map((p) => p.name), ['PC', 'Switch']);
+  assert.deepEqual(game.seasons.map((s) => s.season), [2026, 2025, 2024]);
+  assert.equal(other.id, 9);
+  const ids = (filters) => filterGames(list, filters, NOW).map((g) => [g.id, g.played_time]);
+  assert.deepEqual(ids({ season: '2025' }), [[3, 50]]); // with a season, only what was done in it
+  assert.deepEqual(ids({ state: 'completed' }), [[5, 80]]); // completed once is completed
+  assert.deepEqual(ids({ state: 'unfinished' }), []);
+  assert.deepEqual(ids({ platform: '2' }), [[5, 80]]);
 });
