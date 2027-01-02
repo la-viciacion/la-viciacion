@@ -30,7 +30,7 @@ test('every id and address is unique', () => {
 });
 
 test('the bottom tabs lead to the main page of a section and every item belongs to one', () => {
-  assert.deepEqual(bottomTabs().map((t) => t.label), ['Inicio', 'Grupo', 'Juegos', 'Tú']);
+  assert.deepEqual(bottomTabs().map((t) => t.label), ['Inicio', 'Grupo', 'Juegos']);
   for (const [item, tab] of [['home', 'principal'], ['activity', 'principal'], ['challenges', 'group'], ['players', 'group'], ['library', 'games'], ['wishlist', 'you'], ['settings', 'you']]) {
     assert.equal(sectionOf(item), tab);
   }

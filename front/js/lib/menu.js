@@ -41,12 +41,11 @@ export const menuFoot = (user) => FOOT.filter((item) => !item.admin || user?.is_
 export const menuPages = (user) => [...SECTIONS.flatMap((section) => section.items), ...menuFoot(user)];
 
 // The tabs of the bottom bar of a phone: each leads to the main page of its section and is lit on any of them.
-// The settings belong to "Tú" (they are a part of the profile); the server and the admin panel to none.
+// What is yours has none: the picture of the top bar leads to the profile. Nor do the server and the admin panel.
 const TABS = [
   { id: 'principal', label: 'Inicio', href: '#', icon: 'iconHome' },
   { id: 'group', label: 'Grupo', href: '#/season', icon: 'iconPerson' },
   { id: 'games', label: 'Juegos', href: '#/games', icon: 'iconGamepad' },
-  { id: 'you', label: 'Tú', href: '#/profile/resumen', icon: 'iconProfile' },
 ];
 
 export const bottomTabs = () => TABS;
