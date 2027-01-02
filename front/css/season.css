@@ -18,6 +18,7 @@
 .ss-go-value { flex: none; white-space: pre; }
 .ss-go-me { flex: none; display: flex; flex-direction: column; align-items: flex-end; }
 .ss-go-place { font-size: 0.85rem; font-weight: 700; color: var(--accent-teal); white-space: nowrap; }
+.ss-go-place.none { font-weight: 400; color: var(--text-muted); }
 .ss-go-chevron { flex: none; display: flex; color: var(--text-muted); transform: rotate(-90deg); }
 .ss-nobody { width: 32px; flex: none; text-align: center; color: var(--text-muted); }
 
