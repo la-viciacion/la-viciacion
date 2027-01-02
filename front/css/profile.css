@@ -100,10 +100,10 @@
 @media (max-width: 860px) { .pf-in-screen .adm-side { display: none; } }
 /* on a phone the three sections are tabs, like those of Grupo */
 @media (max-width: 860px) {
-  .pf-tabs { flex-direction: row; gap: 0; border-bottom: 1px solid var(--border); }
-  .pf-tabs .pf-tab { flex: 1 1 auto; min-height: 44px; padding: 0 6px; text-align: center; font-size: 0.85rem; border: 0; border-bottom: 2px solid transparent; border-radius: 0; }
-  .pf-tabs .pf-tab.active { background: none; border-bottom-color: var(--accent-teal); }
-  .profile-main { padding-top: 8px; }
+  .pf-tabs { flex-direction: row; gap: 2px; padding: 4px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); }
+  .pf-tabs .pf-tab { flex: 1 1 0; min-height: 40px; padding: 0 6px; text-align: center; font-size: 0.85rem; border: 0; border-radius: var(--radius-sm); }
+  .pf-tabs .pf-tab.active { background: rgba(61, 217, 179, 0.14); }
+  .profile-main { padding-top: 12px; }
   #pfPanel-juegos > .section-header { display: none; } /* the tab says it */
 }
 
