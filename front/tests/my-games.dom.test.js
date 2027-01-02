@@ -47,7 +47,7 @@ test('the filters narrow the list and say how many are left', async () => {
   await open();
   filter('state', 'completed');
   assert.deepEqual(names(), ['Juego 3']);
-  assert.match(document.querySelector('.pf-lib-list .pf-sub').textContent, /1 de 3 juegos/);
+  assert.match(document.querySelector('.pf-lib-count').textContent, /1 de 3 juegos/);
   filter('state', '');
   filter('rated', 'no');
   assert.deepEqual(names(), ['Juego 2', 'Juego 3']);
@@ -207,6 +207,14 @@ test('"Lo que has gastado" shows the totals and the cheapest and dearest per hou
   };
   await open({ 'GET /users/ana/library': { season: 2026, total: 2, items: PRICED }, 'GET /users/ana/value': VALUE });
   const card = document.querySelector('.pf-value');
+  const button = document.querySelector('[data-action="spent"]');
+  assert.equal(plain(button.textContent.trim()), 'Gastado: 70 €');
+  assert.equal(card.hidden, true);
+  button.click();
+  assert.equal(card.hidden, false);
+  assert.equal(button.getAttribute('aria-expanded'), 'true');
+  filter('q', 'a'); // drawing the list again does not close it
+  assert.equal(card.hidden, false);
   assert.match(plain(card.textContent), /Solo lo ves tú/);
   assert.deepEqual(text('.pf-value .pf-stat-value').map(plain), ['70 €', '7', '0,70 €/h']);
   assert.deepEqual(text('.pf-value .pv-list:first-child .game-link'), ['A', 'B', 'C', 'D', 'E']); // the cheapest per hour first
@@ -214,7 +222,8 @@ test('"Lo que has gastado" shows the totals and the cheapest and dearest per hou
   assert.equal(document.querySelectorAll('.pf-value .game-link').length, 10);
   assert.doesNotMatch(card.textContent, /Sin tiempo/); // too little played: no cost per hour
   await open({ 'GET /users/ana/library': { season: 2026, total: 2, items: PRICED }, 'GET /users/ana/value': { spent_cents: 0, priced_games: 0, counted_games: 0, counted_seconds: 0, per_hour_cents: null, games: [] } });
-  assert.equal(document.querySelector('.pf-value'), null);
+  assert.equal(document.querySelector('[data-action="spent"]').hidden, true);
+  assert.equal(document.querySelector('.pf-value').hidden, true);
 });
 
 test('the buttons of a row are folded behind "...", several rows can be out, and folding one puts away what it opened', async () => {
