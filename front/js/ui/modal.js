@@ -1,4 +1,5 @@
 // Modal dialogs. Anything inside the content marked [data-close] closes it.
+import { closeOnBack } from '../lib/close-on-back.js';
 import { html, mount, raw } from '../lib/html.js';
 
 const openModals = new Set();
@@ -13,7 +14,7 @@ export const modalHeader = (title) => html`
 /**
  * Open a modal with the given html`` content. `sheet` makes it a bottom sheet on a phone.
  * Returns { el, close }; onClose runs however the modal is dismissed
- * (close button, click outside, Escape or close()).
+ * (close button, click outside, Escape, the phone's back or close()).
  */
 export function openModal(content, { wide = false, sheet = false, onClose } = {}) {
   const overlay = document.createElement('div');
@@ -24,6 +25,7 @@ export function openModal(content, { wide = false, sheet = false, onClose } = {}
   function close() {
     if (!openModals.delete(close)) return;
     document.removeEventListener('keydown', onKey);
+    release();
     overlay.remove();
     onClose?.();
   }
@@ -33,6 +35,7 @@ export function openModal(content, { wide = false, sheet = false, onClose } = {}
   document.addEventListener('keydown', onKey);
   document.body.appendChild(overlay);
   openModals.add(close);
+  const release = closeOnBack(close);
   return { el: overlay, close };
 }
 

@@ -119,3 +119,24 @@ test('toggles and selects combine and an empty answer says so', async () => {
   assert.equal(document.querySelector('[data-toggle="playing"]').getAttribute('aria-pressed'), 'true');
   assert.match(main().textContent, /Ningún juego coincide/);
 });
+
+test('back from a game, the list is as it was left: filters and how much of it was loaded', async () => {
+  document.querySelector('#gcMore').click();
+  await settle();
+  const real = Object.getOwnPropertyDescriptor(window, 'history');
+  let state = { scroll: 900 };
+  Object.defineProperty(window, 'history', { configurable: true, value: { get state() { return state; }, replaceState(next) { state = next; } } });
+  document.querySelector('.gc-card').addEventListener('click', (e) => e.preventDefault());
+  document.querySelector('.gc-card').click();
+  assert.equal(state.scroll, 900, 'what others keep in the entry stays');
+  assert.equal(state.games.count, 3);
+
+  await page.render({ main: main() });
+  assert.equal(document.querySelectorAll('.gc-card').length, 3);
+
+  state = { games: { filters: { ...state.games.filters, sort: 'name' }, count: 1 } };
+  await page.render({ main: main() });
+  assert.equal(document.querySelector('#gcSort').value, 'name');
+  assert.equal(calls.at(-1).path, '/games/catalog?limit=24&offset=0&sort=name');
+  Object.defineProperty(window, 'history', real ?? { configurable: true, value: undefined });
+});

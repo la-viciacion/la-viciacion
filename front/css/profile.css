@@ -589,4 +589,4 @@ video.gm-trailer, iframe.gm-trailer { cursor: auto; background: #000; }
 .pf-card.ai-locked, .pf-card.ai-provider, .pf-card[data-preferred], .pf-card[data-spend] { margin-bottom: 14px; }
 
 /* a small label beside a tab's name (Mi IA: beta) */
-.pf-tag { margin-left: 4px; padding: 1px 6px; border: 1px solid var(--accent-teal); border-radius: 999px; color: var(--accent-teal); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; vertical-align: 1px; }
+.pf-group .pf-tag { margin-left: 4px; padding: 1px 6px; border: 1px solid var(--accent-teal); border-radius: 999px; color: var(--accent-teal); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; vertical-align: 1px; }

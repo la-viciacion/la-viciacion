@@ -21,6 +21,8 @@
 }
 
 :root {
+  color-scheme: dark; /* the browser's own controls too: date pickers, lists, checkboxes, scrollbars */
+
   /* Colors */
   --bg-base: #0a0a14;
   --bg-surface: #0f0f1e;
@@ -46,7 +48,7 @@
 
   --text-primary: #f1f1f5;
   --text-secondary: #9a9ab0;
-  --text-muted: #5c5c78;
+  --text-muted: #8585a3; /* 4.5:1 or more on every background of the app */
 
   /* Typography */
   --font: 'Outfit', system-ui, sans-serif;

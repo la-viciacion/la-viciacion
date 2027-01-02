@@ -128,3 +128,15 @@ test('in January, if the season is not worth a notice (nothing played) December 
   await inviteToRecap(ANA, new Date(2027, 0, 3));
   assert.match(bar().textContent, /diciembre de 2026/);
 });
+
+test('it waits while another invitation is on screen, and goes in the place the page keeps for them', async () => {
+  reset();
+  installApi(played(3600));
+  document.body.insertAdjacentHTML('beforeend', '<div class="push-invite"></div><div id="noticeSlot"></div>');
+  await inviteToRecap(ANA, EARLY);
+  assert.equal(bar(), null);
+  document.querySelector('.push-invite').remove();
+  await inviteToRecap(ANA, EARLY);
+  assert.equal(bar().parentElement.id, 'noticeSlot');
+  document.getElementById('noticeSlot').remove();
+});

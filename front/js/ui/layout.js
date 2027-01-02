@@ -103,6 +103,7 @@ export function renderShell({ user, active, mainClass = '', onLogout }) {
   mount(app(), html`
     <div class="home-page">
       ${navbar(user, active)}
+      <div class="notice-slot" id="noticeSlot"></div>
       <main class="home-main ${mainClass}"></main>
       ${bottomBar()}
     </div>`);

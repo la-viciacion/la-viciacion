@@ -41,7 +41,8 @@ let total = 0;
 let genres = [];
 let timer = null;
 let latest = 0; // an answer to an older request must not replace a newer one
-const filters = { q: '', genre: '', library: '', sort: 'activity', playing: false, with_players: false, early_access: false, completed: false, rated: false };
+const NO_FILTERS = { q: '', genre: '', library: '', sort: 'activity', playing: false, with_players: false, early_access: false, completed: false, rated: false };
+const filters = { ...NO_FILTERS };
 
 /** The query string of the API for some filters (only what is set). */
 export function catalogQuery(f, offset = 0) {
@@ -92,6 +93,7 @@ async function load() {
     if (!genres.length) {
       genres = page.genres;
       mount(main.querySelector('#gcGenre'), html`<option value="">Todos los géneros</option>${genres.map((g) => html`<option value="${g}">${g}</option>`)}`);
+      main.querySelector('#gcGenre').value = filters.genre;
     }
     drawResults();
   } catch (err) {
@@ -108,7 +110,19 @@ async function loadMore() {
   drawResults();
 }
 
+// Leaving for a game's page: what is on screen goes with this entry of the history, so "back" finds it again.
+const remember = () => window.history.replaceState({ ...window.history.state, games: { filters: { ...filters }, count: items.length } }, '');
+
+// The controls say what the filters are (they may come from `remember`).
+function showFilters() {
+  main.querySelector('#gcSearch').value = filters.q;
+  main.querySelector('#gcSort').value = filters.sort;
+  main.querySelector('#gcLibrary').value = filters.library;
+  main.querySelectorAll('[data-toggle]').forEach((button) => button.setAttribute('aria-pressed', String(filters[button.dataset.toggle])));
+}
+
 function bind() {
+  main.querySelector('#gcResults').addEventListener('click', (e) => { if (e.target.closest('.gc-card')) remember(); });
   const search = main.querySelector('#gcSearch');
   search.addEventListener('input', () => {
     clearTimeout(timer);
@@ -137,7 +151,9 @@ export async function render(ctx) {
   clearTimeout(timer);
   genres = [];
   items = [];
-  Object.assign(filters, { q: '', genre: '', library: '', sort: 'activity', playing: false, with_players: false, early_access: false, completed: false, rated: false });
+  // back from a game: the list as it was left (kept in this entry of the history by `remember`)
+  const left = window.history?.state?.games;
+  Object.assign(filters, NO_FILTERS, left?.filters);
 
   mount(main, html`
     <h1 class="pf-title pg-title">Juegos</h1>
@@ -159,7 +175,13 @@ export async function render(ctx) {
     <div class="pf-sub gc-count" id="gcCount" role="status"></div>
     <div id="gcResults"><div class="loading-spinner">Cargando juegos...</div></div>`);
   bind();
+  showFilters();
   await load();
+  while (left && items.length < Math.min(left.count, total)) {
+    const had = items.length;
+    await loadMore();
+    if (items.length === had) break; // nothing came: the page was left, or the list is shorter now
+  }
 }
 
 export function dispose() {

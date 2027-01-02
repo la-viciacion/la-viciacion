@@ -3,15 +3,14 @@
 // and never says what they are for.
 import { api, loadAvatarUrl } from '../lib/api.js';
 import { html, mount } from '../lib/html.js';
+import { noticeShown, showNotice } from './notice-slot.js';
 import { fillHref, markComplete, markShown, mayAsk, missingSteps, missingText, needsSettings, percent, snooze } from '../lib/profile-completeness.js';
-
-const banner = () => document.querySelector('.profile-invite');
 
 // "Completar" is not an answer that spends a reminder, but the bar must not come back on the next page of the same visit
 let followed = false;
 
 // one bar at a time (the others of the app come first) and none in the profile itself, where the card is
-const busy = () => followed || banner() || document.querySelector('.push-invite, .recap-invite') || location.hash.startsWith('#/profile');
+const busy = () => followed || noticeShown() || location.hash.startsWith('#/profile');
 
 /** What the profile lacks, from the photo and the settings the API has. */
 export async function loadMissing(username) {
@@ -29,7 +28,7 @@ export async function inviteToProfile(user, now = new Date()) {
   const bar = document.createElement('div');
   bar.className = 'profile-invite';
   bar.setAttribute('role', 'status');
-  document.body.appendChild(bar);
+  showNotice(bar);
   markShown(user.username, now);
   mount(bar, html`
     <div class="profile-invite-text"><strong>Tu perfil está al ${percent(missing)} %</strong><span>${missingText(missing)}.</span></div>

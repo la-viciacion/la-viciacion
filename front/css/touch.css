@@ -1,0 +1,25 @@
+/* Phones: sizes to read and to touch. Loaded last, so it has the last word over the sheet of each page. */
+
+@media (max-width: 640px) {
+  /* under 16px Safari zooms the whole page into the field when it gets the focus */
+  input:not([type="checkbox"], [type="radio"]), select, textarea { font-size: 16px !important; }
+  input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; flex: none; }
+
+  /* nothing to tap is smaller than a fingertip */
+  .pf-season-badge, .gc-toggle { min-height: 40px; padding-inline: 14px; }
+  .btn-session, .btn-complete, .btn-load-more, .adm-btn.sm, .adm-menu-item, .ach-chevron { min-height: 40px; }
+  .btn-session { padding-inline: 12px; font-size: 0.8rem; }
+  .modal-close, .recap-invite-close { min-width: 44px; min-height: 44px; }
+  .timer-start-edit { min-height: 40px; font-size: 0.85rem; }
+  .pf-info summary { padding: 12px; margin: -12px; } /* the "i" keeps its size: what grows is the area around it */
+
+  /* nothing to read is smaller than 12px */
+  .pf-tag, .pf-group .pf-tag, .pf-chip, .score-badge, .pf-stat-label, .pl-fig-label, .hf-label, .ss-unit, .ch-chip, .cl-kind,
+  .adm-badge, .adm-tag, .adm-notif-app, .menu-section, .menu-version, .search-group, .bottom-tab { font-size: 0.75rem; }
+
+  /* editing a session: save and cancel together, deleting on its own line under them */
+  .sess-actions .sess-btn { min-height: 44px; }
+  .sess-actions:has(.sess-btn.danger) .sess-spacer { display: none; }
+  .sess-actions:has(.sess-btn.danger) .sess-btn { flex: 1; }
+  .sess-actions:has(.sess-btn.danger) .sess-btn.danger { order: 1; flex: 1 0 100%; }
+}
