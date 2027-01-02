@@ -1,6 +1,7 @@
 // The side menu: a button in the top bar that slides a panel in from the left. It closes with Escape, a tap
 // outside or after choosing a page; the page it is on is highlighted. What is in it: lib/menu.js.
 import { activeItem, menuFoot, menuSections } from '../lib/menu.js';
+import { closeOnBack } from '../lib/close-on-back.js';
 import { html, mount } from '../lib/html.js';
 import { loadVersion } from '../lib/version.js';
 import * as icons from './icons.js';
@@ -39,6 +40,7 @@ function openMenu(button, { user, onLogout }) {
     if (open !== close) return;
     open = null;
     document.removeEventListener('keydown', onKey);
+    release();
     overlay.remove();
     button.setAttribute('aria-expanded', 'false');
     button.focus();
@@ -59,6 +61,7 @@ function openMenu(button, { user, onLogout }) {
   document.body.appendChild(overlay);
   button.setAttribute('aria-expanded', 'true');
   open = close;
+  const release = closeOnBack(close);
   (overlay.querySelector('a.menu-item.active') ?? overlay.querySelector('a.menu-item')).focus();
   return close;
 }

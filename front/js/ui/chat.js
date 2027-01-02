@@ -5,6 +5,7 @@
 import { api, jsonRequest } from '../lib/api.js';
 import { MAX_QUESTION, parseAnswer, pickSuggestions, toRequest } from '../lib/chat.js';
 import { DRAG_THRESHOLD, FAB_MARGIN, FAB_SIZE, parseFabPosition, snapFab } from '../lib/chat-fab.js';
+import { closeOnBack } from '../lib/close-on-back.js';
 import { html, mount } from '../lib/html.js';
 import { iconClose } from './icons.js';
 
@@ -150,8 +151,12 @@ function followViewport(on) {
   };
 }
 
+let release = null; // the phone's back closes the panel (lib/close-on-back.js)
+
 function setOpen(value) {
   open = value;
+  release?.();
+  release = open ? closeOnBack(() => setOpen(false)) : null;
   if (!open && switchedOff) return unmountChat();
   render();
   followViewport(open);
@@ -304,6 +309,8 @@ export function unmountChat() {
   abort?.abort();
   followViewport(false);
   cleanup?.();
+  release?.();
+  release = null;
   document.body.classList.remove('has-chat');
   root()?.remove();
   turns = [];

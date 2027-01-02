@@ -2,6 +2,7 @@
 // the tab of the bottom bar of a phone, or "/" and Ctrl+K. The pages and the players are matched in the browser
 // (lib/search.js), the games are asked to the API (GET /games/catalog?q=, derived, nothing stored).
 import { api } from '../lib/api.js';
+import { closeOnBack } from '../lib/close-on-back.js';
 import { html, mount } from '../lib/html.js';
 import { gameHref } from '../lib/links.js';
 import { menuPages } from '../lib/menu.js';
@@ -85,6 +86,7 @@ function openSearch() {
     clearTimeout(timer);
     latest++;
     document.removeEventListener('keydown', onKey);
+    release();
     overlay.remove();
   }
   function onKey(e) {
@@ -107,6 +109,7 @@ function openSearch() {
   document.body.appendChild(overlay);
   input.focus();
   open = close;
+  const release = closeOnBack(close);
   return close;
 }
 

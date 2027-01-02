@@ -101,6 +101,7 @@ function showRecovery() {
 async function route() {
   const id = ++navigation;
   const isCurrent = () => id === navigation;
+  const scroll = history.state?.scroll ?? 0; // read now: a page may rewrite the state of its entry
   leaveCurrentPage();
 
   if (isResetRoute(location.hash)) return showRecovery();
@@ -129,6 +130,7 @@ async function route() {
   }
 
   const main = renderShell({ user, active: page.active, mainClass: page.mainClass, onLogout: logout });
+  scrollTo({ top: 0, behavior: 'instant' });
   currentPage = page;
   renewSessionIfDue();
   try {
@@ -139,15 +141,14 @@ async function route() {
     console.error(err);
     return showLoadError({ container: main, onRetry: route, onLogout: logout });
   }
+  if (scroll && isCurrent()) scrollTo({ top: scroll, behavior: 'instant' });
   if (location.hash === '#/playing' && isCurrent()) {
     // the shortcut of the installed app: the home page with the sheet open
     history.replaceState(null, '', location.pathname);
     openPlayingSheet(user.id);
   }
-  const pushInvite = inviteToPush().catch(() => {}); // optional: never blocks or breaks a page
-  const recapInvite = inviteToRecap(user).catch(() => {}); // the same
-  // the profile bar waits for the other two, so it never lands on top of them
-  Promise.all([pushInvite, recapInvite]).then(() => inviteToProfile(user)).catch(() => {});
+  // optional, never block or break a page; one after the other, so only the first with something to say is shown
+  inviteToRecap(user).catch(() => {}).then(() => inviteToPush()).catch(() => {}).then(() => inviteToProfile(user)).catch(() => {});
   celebrateBirthday(user).catch(() => {}); // the same
   import('./ui/chat.js').then((chat) => chat.mountChat()).catch(() => {}); // the same: the button only appears if the API says the chat works
 }
@@ -156,6 +157,13 @@ setUnauthorizedHandler(() => {
   endSession();
   showLogin(route);
 });
+
+// Going back to a page finds it where it was left. The screens are drawn after the browser has moved, so it cannot do it by
+// itself: the place is kept in the history entry when a link is followed, and a page opened anew starts at the top.
+history.scrollRestoration = 'manual';
+document.addEventListener('click', (e) => {
+  if (e.target.closest?.('a[href^="#"]')) history.replaceState({ ...history.state, scroll: scrollY }, '');
+}, true);
 
 window.addEventListener('hashchange', () => {
   if (session.getToken() || isResetRoute(location.hash)) route();

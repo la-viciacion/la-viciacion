@@ -5,6 +5,7 @@ import { api } from '../lib/api.js';
 import { html, mount } from '../lib/html.js';
 import { lastMonth, periodLabel, recapHref } from '../lib/recap.js';
 import { hasSeen, markSeen, windowPeriods } from '../lib/recap-window.js';
+import { noticeShown, showNotice } from './notice-slot.js';
 import { storyHref } from '../lib/story.js';
 
 const banner = () => document.querySelector('.recap-invite');
@@ -15,7 +16,7 @@ export function dismissRecapInvite(period) {
   banner()?.remove();
 }
 
-const busy = () => banner() || location.hash.startsWith('#/story');
+const busy = () => noticeShown() || location.hash.startsWith('#/story');
 
 /** Show the bar for the first period on offer that this device has not shown yet and the player played in (in January there
  * are two, the season and December: the second one comes the next time the app opens). */
@@ -34,7 +35,7 @@ function showBar(period) {
   const bar = document.createElement('div');
   bar.className = 'recap-invite';
   bar.setAttribute('role', 'status');
-  document.body.appendChild(bar);
+  showNotice(bar);
   mount(bar, html`
     <div class="recap-invite-text"><strong>🎬 Ya está disponible tu resumen de ${periodLabel(period)}</strong><span>Míralo en historias y compártelo con quien quieras.</span></div>
     <div class="recap-invite-actions">
