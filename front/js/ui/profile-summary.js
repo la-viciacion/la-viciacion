@@ -32,15 +32,15 @@ export function seasonPills(d) {
 
 export function statsView(d) {
   const s = d.stats;
-  // a streak that is still running only makes sense for the running season or the total
+  // a streak that is still running only makes sense for the running season or the total. It shares the tile of the best
+  // one, so the figures are always six, in the same places
   const running = d.season === seasons.ALL || d.season === d.seasons[0];
   return html`
     ${statTile('Horas', hours(s.played_time))}
     ${statTile('Días', s.played_days, DAY_RULE)}
     ${statTile('Juegos', s.played_games)}
     ${statTile('Completados', s.completed_games)}
-    ${running ? statTile('Racha actual', `${s.current_streak} d`, DAY_RULE) : ''}
-    ${statTile('Mejor racha', `${s.best_streak} d`, DAY_RULE)}
+    ${running ? statTile('Racha actual', html`${s.current_streak} d <small>mejor ${s.best_streak} d</small>`, DAY_RULE) : statTile('Mejor racha', `${s.best_streak} d`, DAY_RULE)}
     ${statTile('Logros', s.achievements)}`;
 }
 
