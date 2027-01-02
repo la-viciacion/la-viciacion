@@ -273,6 +273,8 @@ test('a game of several seasons is one row with a line per season, each with its
   assert.deepEqual(text('.pf-by-season-text strong'), ['2026', '2025', '2024']);
   const buttons = [...row().querySelectorAll('.pf-by-season-actions')].map((el) => text('.pf-label', el));
   assert.deepEqual(buttons, [['Sesiones'], ['Sesiones', 'Marcar completado', 'Abandonar'], ['Sesiones']]); // 2025 is still open
+  assert.deepEqual(text('.pf-by-season-text .pf-tag').map((t) => t.replace(/ el .*/, '')), ['En curso', 'Sin completar', 'Completado']); // a past season is not "in progress"
+  assert.deepEqual(text('.pf-by-season-note'), ['Puedes completarlo en 2025 hasta el 5 de enero.']);
   row().querySelector('.pf-by-season').click();
   assert.equal(row().classList.contains('unfolded'), true);
   row().querySelector('[data-action="sessions"][data-id="3"]').click();

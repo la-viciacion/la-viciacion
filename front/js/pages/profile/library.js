@@ -332,14 +332,17 @@ export function createLibrary(el, options) {
 
   // A game played in several seasons: what was done in each. The one before the running one can still be changed in the
   // first days of January, and its buttons are here: those of the row are the latest season's.
+  const pastTag = (entry) => (entry.completed || entry.abandoned ? status(entry) : html`<span class="pf-tag muted" title="Se quedó a medias en esa temporada.">Sin completar</span>`);
+
   function seasonLines(g) {
     if (g.seasons.length < 2) return '';
     return html`
       <ul class="pf-by-seasons">
         ${g.seasons.map((entry, i) => html`
           <li>
-            <div class="pf-by-season-text"><strong>${entry.season}</strong> <span>${formatDuration(entry.played_time)}</span> ${status(entry)}</div>
+            <div class="pf-by-season-text"><strong>${entry.season}</strong> <span>${formatDuration(entry.played_time)}</span> ${entry.season < season ? pastTag(entry) : status(entry)}</div>
             <div class="pf-by-season-actions">${sessionsButton(entry)}${i && entry.complete_blocked !== 'closed_season' ? completionActions(entry) : ''}</div>
+            ${i && entry.can_complete ? html`<div class="pf-sub pf-by-season-note">Puedes completarlo en ${entry.season} hasta el ${seasons.GRACE_DAYS} de enero.</div>` : ''}
             ${i && editing === entry.id ? dateForm(entry) : ''}
             ${sessionList(entry)}
           </li>`)}
