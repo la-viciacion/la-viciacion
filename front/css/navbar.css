@@ -158,21 +158,6 @@
 .bell-badge { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--accent-teal); color: #0a0a14; font-size: 0.7rem; font-weight: 700; line-height: 16px; text-align: center; }
 .bell-badge[hidden] { display: none; }
 
-/* Your running timer, under the top bar of every page but the home */
-.running-slot { position: sticky; top: 64px; z-index: 99; }
-.running-slot:empty { display: none; }
-.running-slot:not(:empty) ~ .home-main :is(.gl-pills, .adm-side) { top: 114px; } /* what sticks to the top bar goes under this one */
-.running-bar { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 4px 24px; background: #0e2424; border-bottom: 1px solid var(--border-accent); }
-.running-game { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 40px; color: var(--text-primary); text-decoration: none; font-weight: 600; font-size: 0.9rem; }
-.running-game .live-dot { flex: none; margin: 0; }
-.running-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.running-clock { flex: none; color: var(--accent-teal); font-variant-numeric: tabular-nums; }
-.running-stop { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; background: none; border: 1px solid var(--border-accent); border-radius: var(--radius-sm); color: var(--text-primary); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
-.running-stop:hover { border-color: var(--accent-teal); }
-@media (max-width: 640px) {
-  .running-bar { justify-content: space-between; gap: 10px; padding: 4px 12px; }
-}
-
 /* The search button of the top bar and the bar at the foot of a phone */
 .navbar-search { background: none; border: none; font: inherit; cursor: pointer; }
 .navbar-home { display: contents; }
@@ -215,8 +200,14 @@
   .bottom-play:focus-visible { outline: none; }
   .bottom-play:focus-visible .bottom-play-ico { outline: 2px solid var(--accent-teal); }
   .bottom-play:active .bottom-play-ico { transform: scale(0.94); }
-  .bottom-play.playing { color: var(--accent-teal); }
-  .bottom-play.playing .bottom-play-ico { background: #0e2424; color: var(--accent-teal); box-shadow: inset 0 0 0 2px var(--accent-teal); }
+  /* a timer runs: it beats, in the green of who is playing */
+  .bottom-play.playing { color: var(--live-green); }
+  .bottom-play.playing .bottom-play-ico { position: relative; background: #0e2a1e; color: var(--live-green); box-shadow: inset 0 0 0 2px var(--live-green); }
+  .bottom-play.playing .bottom-play-ico::after {
+    content: ''; position: absolute; inset: 0; border: 2px solid var(--live-green); border-radius: 50%; pointer-events: none; animation: play-beat 2s ease-out infinite;
+  }
+  @keyframes play-beat { from { opacity: 0.8; } 70%, to { opacity: 0; transform: scale(1.5); } }
+  @media (prefers-reduced-motion: reduce) { .bottom-play.playing .bottom-play-ico::after { animation: none; opacity: 0.35; transform: scale(1.2); } }
   /* its two options, over it, and a veil over the page (the bar is later in the document, so it stays above) */
   .play-menu {
     position: fixed; z-index: 100; inset: 0; display: flex; align-items: flex-end; justify-content: center; gap: 10px;

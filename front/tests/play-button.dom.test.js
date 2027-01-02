@@ -39,7 +39,9 @@ test('on any page it opens the latest games, one press starts the timer and the 
   document.querySelector('[data-recent]').click();
   await wait();
   assert.deepEqual(calls.at(-1).started, { user_id: 7, game_id: 'hades', platform: 'pc' });
+  assert.match(text('.toast').at(-1), /Timer en marcha/); // there is no card here to show it
   assert.equal(button().textContent, 'Jugando');
+  assert.ok(button().classList.contains('playing'));
   window.location.hash = '#/season';
   button().click(); // it leads to the card of the timer, not to another picker
   await wait();

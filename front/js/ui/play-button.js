@@ -22,7 +22,7 @@ const loadFlows = () => Promise.all([
 
 async function start(flow, user) {
   const [picker, sessions, timer] = await loadFlows();
-  // the home and the page of a game have set these up with what has to be drawn again there; elsewhere the bar of the timer is all
+  // the home and the page of a game have set these up with what has to be drawn again there; elsewhere this button is all
   if (!document.querySelector('[data-timer-page]')) {
     timer.initTimer({ userId: user.id, onChange: refresh });
     picker.initGamePicker(user.id);

@@ -10,7 +10,6 @@ import { iconBell, iconHome, iconMenu, iconSearch, iconShield } from './icons.js
 import { mountMenu } from './menu.js';
 import { mountPlayButton } from './play-button.js';
 import { mountPlaying } from './playing.js';
-import { mountRunning } from './running.js';
 import { mountSearch } from './search.js';
 
 const app = () => document.getElementById('app');
@@ -115,7 +114,6 @@ export function renderShell({ user, active, mainClass = '', onLogout }) {
   mount(app(), html`
     <div class="home-page">
       ${navbar(user, active)}
-      <div class="running-slot" id="runningSlot"></div>
       <div class="notice-slot" id="noticeSlot"></div>
       ${groupNav()}
       <main class="home-main ${mainClass}"></main>
@@ -125,7 +123,6 @@ export function renderShell({ user, active, mainClass = '', onLogout }) {
   mountSearch(app(), user);
   mountPlaying(document.getElementById('playingSlot'), user);
   mountPlayButton(document.getElementById('playBtn'), user);
-  if (active !== 'home') mountRunning(document.getElementById('runningSlot'), user);
   startPresence();
   api('/notifications/unread').then((data) => data && setUnread(data.unread)).catch(() => {});
   // the initial first and the picture when it arrives: nothing waits for it (once loaded it comes from memory)

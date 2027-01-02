@@ -15,7 +15,7 @@ Es la forma habitual: pulsas al empezar y paras al terminar.
 
 También puedes empezar desde la **página de un juego**: **Jugar en…** arranca el timer en la última plataforma en la que lo jugaste (si nunca lo has jugado, te pregunta cuál), **Otra plataforma** te deja elegirla y **Sesión manual** apunta una sesión de ese juego.
 
-Mientras el timer corre, en el resto de páginas verás una **barra bajo la cabecera** con el juego, el tiempo y el botón **Detener**, para pararlo sin volver a Inicio. Al pulsar el nombre vas a Inicio, donde puedes cancelarlo o cambiar la hora de inicio.
+Mientras el timer corre, tu foto de la barra superior lleva un halo verde y, en el móvil, el botón central late y dice **Jugando**: púlsalo para ir a Inicio. Allí están el tiempo que llevas y los botones para **detenerlo**, cancelarlo o cambiar la hora de inicio.
 
 Si empezaste a jugar antes de pulsar, no hace falta pararlo: bajo el reloj, **Empezó a las HH:MM** abre una ventana para **mover el inicio hacia atrás** y el timer sigue en marcha. Las reglas son las de una sesión manual (antes de ahora, como mucho 24 horas, sin solaparse con otra sesión tuya) y el nuevo inicio debe ser de la misma temporada.
 
