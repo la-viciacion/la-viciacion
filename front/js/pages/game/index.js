@@ -13,6 +13,7 @@ import { showGuide } from '../../ui/game-guide.js';
 import { showSaga } from '../../ui/game-saga.js';
 import { toast } from '../../ui/toast.js';
 import { openRating } from '../home/rating.js';
+import { showPlay } from './play.js';
 
 export const active = null; // it belongs to no item of the navbar
 
@@ -82,6 +83,7 @@ function draw(data) {
           ${details ? html`<div class="pf-sub gm-details">${details}</div>` : ''}
           <div id="gmMeta"></div>
           <div id="gmPlatforms"></div>
+          <div class="gm-start" id="gmPlay"></div>
           <div class="gm-actions" id="gmActions">
             <span id="gmOutside" class="gm-outside"></span>
             ${(game.links || []).filter((link) => link.name === 'IGDB').map((link) => html`<a class="pf-btn gm-source-btn" href="${link.url}" target="_blank" rel="noopener noreferrer">Ver en ${link.name} <span aria-hidden="true">↗</span></a>`)}
@@ -138,6 +140,7 @@ function draw(data) {
   hydratePhotos(main);
   main.querySelector('#gmMoreTags')?.addEventListener('click', () => mount(main.querySelector('.gm-tags'), html`${tagPills(tags)}`));
   showExtras({ head: main.querySelector('#gmOutside'), desc: main.querySelector('#gmDesc'), meta: main.querySelector('#gmMeta'), platforms: main.querySelector('#gmPlatforms'), media: main.querySelector('#gmMedia') }, game); // Steam and RAWG too
+  showPlay(main.querySelector('#gmPlay'), { id: game.id, name: game.name }, user, load);
   showGuide(main.querySelector('#gmGuide'), game); // only if the API says the guide is on
   showSaga(main.querySelector('#gmSaga'), game.id); // the sources may take a while: the page does not wait for them
   main.querySelector('#gmBack').addEventListener('click', back);

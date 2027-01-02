@@ -260,7 +260,7 @@ input.pf-switch[type="checkbox"]:focus-visible { outline: 2px solid var(--accent
 .gc-tags { display: flex; gap: 6px; flex-wrap: wrap; }
 .gc-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 0.8rem; margin-top: auto; }
 .gc-card > .gc-meta { flex: 1 0 100%; margin-top: 0; }
-@media (max-width: 640px) { .gc-grid { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .gc-grid { grid-template-columns: minmax(0, 1fr); } } /* a long name must not widen the page */
 
 /* Achievements page */
 .ach-filter { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
@@ -518,6 +518,13 @@ input.pf-switch[type="checkbox"]:focus-visible { outline: 2px solid var(--accent
   #gmMediaBlock .ach-fold { display: none; }
   #gmMediaBlock .gm-trailer { grid-column: 2; grid-row: 1; max-width: none; }
   #gmMediaBlock .gm-carousel { grid-column: 1 / -1; grid-row: 2; }
+}
+.gm-start { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.gm-start[hidden], .gm-start:empty { display: none; }
+.gm-start .pf-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; }
+@media (max-width: 640px) {
+  .gm-start .pf-btn { flex: 1 1 auto; padding: 0 6px; font-size: 0.8rem; white-space: nowrap; }
+  .gm-start .pf-btn.primary { flex-basis: 100%; font-size: 0.9rem; }
 }
 .gm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 6px; }
 .gm-outside { display: contents; }
