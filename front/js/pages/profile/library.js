@@ -219,7 +219,7 @@ export function createLibrary(el, options) {
       if (filterable) {
         drawBar();
         mount(el.querySelector('.pf-lib-next'), nextUpCard(items));
-        showValue(el.querySelector('.pf-lib-value'), username); // its own request: the list does not wait for it
+        showValue(el.querySelector('.pf-spent'), el.querySelector('.pf-value'), username); // its own request: the list does not wait for it
       }
       draw();
     } catch (err) {
@@ -229,7 +229,15 @@ export function createLibrary(el, options) {
 
   async function init() {
     if (filterable) {
-      mount(el, html`<div class="pf-lib-next"></div><div class="pf-lib-value"></div><div class="adm-toolbar pf-lib-bar"></div><div class="pf-lib-list"></div>`);
+      mount(el, html`
+        <div class="pf-lib-next"></div>
+        <div class="adm-toolbar pf-lib-bar"></div>
+        <div class="pf-lib-head">
+          <span class="pf-sub pf-lib-count" role="status"></span>
+          <button class="pf-spent" type="button" data-action="spent" aria-expanded="false" aria-controls="pfValue" hidden></button>
+        </div>
+        <div class="pf-card pf-value" id="pfValue" hidden></div>
+        <div class="pf-lib-list"></div>`);
       list = el.querySelector('.pf-lib-list');
       el.addEventListener('input', onFilter);
     }
@@ -351,10 +359,9 @@ export function createLibrary(el, options) {
   function draw() {
     const matching = filterable ? filterEntries(items, filters) : items;
     const remaining = filterable ? matching.length - Math.min(visible, matching.length) : total - items.length;
-    const count = filterable ? html`<div class="pf-sub" role="status">${matching.length === items.length ? `${items.length} juegos` : `${matching.length} de ${items.length} juegos`}</div>` : '';
+    if (filterable) el.querySelector('.pf-lib-count').textContent = matching.length === items.length ? `${items.length} juegos` : `${matching.length} de ${items.length} juegos`;
     mount(list, html`
       <div class="pf-card">
-        ${count}
         ${matching.length ? matching.slice(0, filterable ? visible : matching.length).map(row) : html`<div class="pf-empty">No hay juegos en esta selección.</div>`}
         ${remaining > 0 ? html`<button class="pf-btn" data-action="more">Mostrar más (${remaining})</button>` : ''}
       </div>`);
@@ -487,6 +494,11 @@ export function createLibrary(el, options) {
     switch (button.dataset.action) {
       case 'unfold':
         return unfold(id, button);
+      case 'spent': {
+        const panel = el.querySelector('.pf-value');
+        panel.hidden = !panel.hidden;
+        return button.setAttribute('aria-expanded', String(!panel.hidden));
+      }
       case 'filters':
         filtersOut = !filtersOut;
         return button.setAttribute('aria-expanded', String(filtersOut));
