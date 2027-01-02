@@ -331,6 +331,7 @@
   .timer-resume .timer-idle-title { font-size: 1.05rem; line-height: 1.3; }
   .timer-resume .timer-resume-actions { grid-column: 1 / -1; min-width: 0; }
   .timer-resume .btn-start-timer { width: 100%; min-height: 46px; padding: 0 16px; }
+  .history-chevron { display: none; } /* the whole row unfolds; the arrow only asked for presses that fell on the play button */
   .history-sessions { padding-left: 14px; }
   .history-detail { padding-left: 14px; }
   .navbar-username { display: none; }
