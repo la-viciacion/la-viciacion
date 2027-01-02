@@ -29,9 +29,10 @@ def lookups(token):
 
 
 def best_month(token, username):
-    """The finished month of the running season in which the player played most: the recap that looks best."""
+    """The finished month of the running season (in January, of the one before) in which the player played most: the recap that looks best."""
     today = datetime.date.today()
-    months = [f"{today.year}-{m:02d}" for m in range(1, today.month)]
+    year, end = (today.year, today.month) if today.month > 1 else (today.year - 1, 13)
+    months = [f"{year}-{m:02d}" for m in range(1, end)]
     return max(months, key=lambda m: demo.call("GET", f"/statistics/recap/{m}?username={username}", token=token)["player"]["seconds"])
 
 
@@ -144,6 +145,14 @@ def shots(g, p, month):
     ]
 
 
+def signed_in(token):
+    """The session, and the notice of the last recaps as already seen: it is there the first days of a month, on top of every page."""
+    today = datetime.date.today()
+    last = today.replace(day=1) - datetime.timedelta(days=1)
+    seen = "".join(f"localStorage.setItem('lv-recap-seen-{period}', '1');" for period in (last.strftime("%Y-%m"), last.year))
+    return f"localStorage.setItem('lv_token', {token!r});{seen}"
+
+
 def save(png, name):
     OUT.mkdir(parents=True, exist_ok=True)
     Image.open(io.BytesIO(png)).convert("RGB").save(OUT / f"{name}.webp", "WEBP", quality=86, method=6)
@@ -170,7 +179,7 @@ def main(wanted):
             ctx = browser.new_context(viewport=viewport, device_scale_factor=2 if phone else 1, is_mobile=phone,
                                       has_touch=phone, locale="es-ES", timezone_id="Europe/Madrid", color_scheme="dark")
             if user:
-                ctx.add_init_script(f"localStorage.setItem('lv_token', {tokens[user]!r})")
+                ctx.add_init_script(signed_in(tokens[user]))
             page = ctx.new_page()
             page.goto(f"{FRONT}/{route}")
             page.wait_for_load_state("networkidle")
@@ -189,7 +198,7 @@ def main(wanted):
             running = demo.call("POST", "/timers/start", {"user_id": p["bea"], "game_id": g["Hades II"], "platform": "pc"}, token=tokens["bea"])
             try:
                 ctx = browser.new_context(viewport=DESKTOP, locale="es-ES", timezone_id="Europe/Madrid", color_scheme="dark")
-                ctx.add_init_script(f"localStorage.setItem('lv_token', {tokens['bea']!r})")
+                ctx.add_init_script(signed_in(tokens['bea']))
                 page = ctx.new_page()
                 page.goto(f"{FRONT}/#/")
                 page.wait_for_load_state("networkidle")
