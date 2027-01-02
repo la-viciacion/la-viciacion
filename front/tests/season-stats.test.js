@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { RANKINGS, barWidths, behind, participantsOf, rankingFromHash, rankingsOf, rankingsPath, rowsOf, seasonFromHash, seasonHref, splitRows, TOTAL } from '../js/lib/season-stats.js';
+import { RANKINGS, barWidths, participantsOf, podiumOrder, rankingsOf, rankingsPath, rowsOf, seasonFromHash, splitRows, TOTAL } from '../js/lib/season-stats.js';
 import { current } from '../js/lib/seasons.js';
 
 const by = (id) => RANKINGS.find((r) => r.id === id);
@@ -119,28 +119,8 @@ test('a player with nothing has no place, and a game is never left out', () => {
   assert.equal(splitRows([{ per_hour_cents: 0 }], by('cheapest')).placed.length, 1);
 });
 
-test('what separates a player from the one ahead, each ranking in its own unit', () => {
-  const ahead = (key, a, b) => [{ name: 'Ana', [key]: a }, { name: 'Bea', [key]: b }];
-  assert.equal(behind(by('hours'), ...ahead('played_time', 7200, 1800)), 'A 1 h 30 min de Ana');
-  assert.equal(behind(by('days'), ...ahead('played_days', 3, 2)), 'A 1 día de Ana');
-  assert.equal(behind(by('games'), ...ahead('played_games', 5, 3)), 'A 2 juegos de Ana');
-  assert.equal(behind(by('ratio'), ...ahead('ratio', 0.5, 0.4)), 'A 10 puntos de Ana');
-  assert.equal(behind(by('achievements'), ...ahead('achievements', 5, 4)), 'A 1 logro de Ana');
-  assert.equal(behind(by('days'), ...ahead('played_days', 3, 3)), 'Empate con Ana, que va delante');
-  assert.equal(behind(by('ratio'), ...ahead('ratio', 0.501, 0.499)), 'Empate con Ana, que va delante'); // both read 50 %
-  for (const r of RANKINGS.filter((x) => x.rows !== 'games')) assert.equal(typeof r.gap(2), 'string', r.id);
-});
-
-test('an address can open a ranking of its season, and goes back to the same one', () => {
-  const past = current() - 1;
-  for (const season of [current(), past, TOTAL]) {
-    assert.equal(seasonFromHash(seasonHref(season, 'hours')), season);
-    assert.equal(rankingFromHash(seasonHref(season, 'hours'), season), 'hours');
-    assert.equal(rankingFromHash(seasonHref(season), season), null);
-  }
-  assert.equal(seasonHref(current()), '#/season');
-  assert.equal(seasonHref(past, 'best-streak'), `#/season/${past}/best-streak`);
-  assert.equal(rankingFromHash(`#/season/${past}/current-streak`, past), null); // an old season has no such ranking
-  assert.equal(rankingFromHash('#/season/fame', current()), null);
-  assert.equal(rankingFromHash('#/season/nothing', current()), null);
+test('the podium puts the second at the left of the first, and has fewer steps with fewer rows', () => {
+  assert.deepEqual(podiumOrder([1, 2, 3, 4]), [1, 0, 2]);
+  assert.deepEqual(podiumOrder([1, 2]), [1, 0]);
+  assert.deepEqual(podiumOrder([1]), [0]);
 });

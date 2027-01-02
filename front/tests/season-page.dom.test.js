@@ -7,7 +7,6 @@ installStorage();
 const window = installDom('<main id="main"></main>', 'http://localhost/');
 globalThis.location = window.location;
 globalThis.history = window.history;
-globalThis.getComputedStyle = window.getComputedStyle.bind(window);
 const page = await import('../js/pages/season/index.js');
 const main = () => document.getElementById('main');
 const freshMain = () => { main().replaceWith(main().cloneNode(false)); return main(); }; // a page listens on its own <main>, as the router gives it
@@ -21,91 +20,50 @@ const ANSWER = [
   { type: 'achievements', data: [] },
 ];
 
-const api = () => installApi({ 'GET /statistics/rankings?': ANSWER, 'GET /users/photo/': json({ detail: 'no' }, 404) });
-const open = async (hash, user) => {
-  window.location.hash = hash;
-  await page.render({ main: freshMain(), user });
+test('it shows the running season and a card per ranking, with names as text', async () => {
+  const calls = installApi({ 'GET /statistics/rankings?': ANSWER, 'GET /users/photo/': json({ detail: 'no' }, 404) });
+  await page.render({ main: main() });
   await settle();
-};
-const go = (id) => document.querySelector(`.ss-go[data-ranking="${id}"]`);
-
-test('it opens on a board: a line per ranking with who leads it, names as text', async () => {
-  const calls = api();
-  await open('');
   assert.equal(text('h1')[0], `Temporada ${current()}`);
   assert.equal(calls[0].path.startsWith(`/statistics/rankings?only_active=true&season=${current()}&ranking=user_hours`), true);
-  assert.equal(document.querySelectorAll('.ss-go').length, 9);
-  assert.equal(document.querySelector('.ss-page').classList.contains('open'), false);
-  assert.equal(go('hours').querySelector('.ss-go-name').textContent, 'Ana <b>');
-  assert.match(go('hours').textContent, /2 h/);
-  assert.match(go('achievements').textContent, /Nadie todavía/);
-  assert.equal(go('hours').getAttribute('href'), '#/season/hours');
-  assert.equal(document.querySelectorAll('.ss-go-me').length, 0); // nobody is looking
-});
-
-test('the board says the place of whoever is looking, and that a 0 has none', async () => {
-  api();
-  await open('', { id: 2 });
-  assert.match(go('hours').querySelector('.ss-go-me').textContent, /Tú, 2\.º\s*1 h/);
-  assert.match(go('games').querySelector('.ss-go-me').textContent, /Tú, 1\.º/);
-  assert.equal(go('ratio').querySelector('.ss-go-me'), null); // not in that ranking at all
-  assert.equal(go('most-played').querySelector('.ss-go-me'), null); // games have no "you"
-  await open('', { id: 3 });
-  assert.match(go('hours').querySelector('.ss-go-me').textContent, /Sin puesto/);
-});
-
-test('a ranking is a list with medals, the one looking marked with what separates them from the next, and the zeros apart', async () => {
-  api();
-  await open('#/season/hours', { id: 2 });
-  assert.equal(document.querySelector('.ss-page').classList.contains('open'), true);
-  assert.deepEqual(text('#ss-hours .ss-name'), ['Ana <b>', 'Tú']);
-  assert.deepEqual(text('#ss-hours .ss-place'), ['🥇', '🥈']);
-  assert.equal(text('#ss-hours .me .ss-gap')[0], 'A 1 h de Ana <b>');
-  assert.equal(text('#ss-hours .ss-rest')[0], 'Sin nada todavía: Cai, Dan.');
+  assert.equal(document.querySelectorAll('.ss-card').length, 9);
+  assert.deepEqual(text('#ss-hours .ss-name'), ['Bea', 'Ana <b>']); // the podium puts the second at the left of the first
+  assert.equal(text('#ss-hours .ss-rest')[0], 'Sin nada todavía: Cai, Dan.'); // a 0 wins no place
   assert.equal(document.querySelectorAll('.ss-name b').length, 0);
-  await open('#/season/achievements');
   assert.match(text('#ss-achievements')[0], /Todavía no hay datos/);
 });
 
-test('pressing a ranking and going back redraw the page without asking again, and leave other addresses to the router', async () => {
-  const calls = api();
-  await open('');
-  const asked = calls.filter((c) => c.path.startsWith('/statistics')).length;
-  go('days').click();
-  window.location.hash = '#/season/days';
-  assert.equal(page.follow('#/season/days'), true);
-  assert.deepEqual(text('#ss-days .ss-value'), ['8 días', '2 días']);
-  assert.equal(go('days').getAttribute('aria-current'), 'true');
-  assert.equal(history.state.fromBoard, true); // "back" is the browser's own
-  assert.equal(page.follow('#/season'), true);
-  assert.equal(document.querySelector('.ss-page').classList.contains('open'), false);
-  assert.equal(calls.filter((c) => c.path.startsWith('/statistics')).length, asked);
-  assert.equal(page.follow('#/players'), false);
-  page.dispose();
-  assert.equal(page.follow('#/season'), false);
+test('every ranking is a podium, the second at the left of the first', async () => {
+  installApi({ 'GET /statistics/rankings?': ANSWER, 'GET /users/photo/': json({ detail: 'no' }, 404) });
+  await page.render({ main: main() });
+  await settle();
+  assert.deepEqual(text('#ss-days .ss-name'), ['Bea', 'Ana']);
+  assert.deepEqual(text('#ss-days .ss-value'), ['2 días', '8 días']);
+  assert.equal(document.querySelectorAll('#ss-games .ss-step').length, 1);
+  assert.equal(text('#ss-ratio .ss-value')[0], '50 %');
 });
 
-test('the ranking that is open stays open in another season, if it has it', async () => {
-  api();
-  await open('#/season/days');
-  document.querySelector(`[data-season="${current() - 1}"]`).click();
-  assert.equal(window.location.hash, `#/season/${current() - 1}/days`);
+test('whoever is looking is marked, on the podium or under it, and named apart with a 0', async () => {
+  installApi({ 'GET /statistics/rankings?': ANSWER, 'GET /users/photo/': json({ detail: 'no' }, 404) });
+  await page.render({ main: freshMain(), user: { id: 2 } });
   await settle();
-  assert.ok(document.querySelector('#ss-days'));
-  await open('#/season/current-streak');
-  document.querySelector(`[data-season="${current() - 1}"]`).click();
-  assert.equal(window.location.hash, `#/season/${current() - 1}`);
+  assert.deepEqual(text('#ss-hours .me .ss-name'), ['Tú']);
+  assert.equal(document.querySelectorAll('#ss-most-played .me').length, 0); // a game is nobody
+  await page.render({ main: freshMain(), user: { id: 3 } });
   await settle();
+  assert.equal(text('#ss-hours .ss-rest')[0], 'Sin nada todavía: tú, Dan.');
 });
 
 test('the most played games show their cover, or a placeholder, and link to the game', async () => {
-  api();
-  await open('#/season/most-played');
+  installApi({ 'GET /statistics/rankings?': ANSWER, 'GET /users/photo/': json({ detail: 'no' }, 404) });
+  await page.render({ main: main() });
+  await settle();
   const covers = document.querySelectorAll('#ss-most-played .ss-cover');
-  assert.equal(covers.length, 4);
-  assert.equal(covers[0].getAttribute('src'), 'https://img/hades.jpg');
-  assert.equal(covers[1].tagName, 'SPAN');
-  assert.equal(document.querySelector('#ss-most-played .game-link').getAttribute('href'), '#/game/hades');
+  assert.equal(covers[1].getAttribute('src'), 'https://img/hades.jpg');
+  assert.equal(covers[0].tagName, 'DIV');
+  assert.equal(document.querySelectorAll('#ss-most-played .ss-cover').length, 4);
+  assert.equal(document.querySelectorAll('#ss-most-played .ss-row .ss-cover').length, 1); // beyond the podium the cover is there too
+  assert.equal(document.querySelectorAll('#ss-most-played a')[1].getAttribute('href'), '#/game/hades');
 });
 
 test('it says so when the rankings cannot be loaded', async () => {
@@ -124,9 +82,8 @@ test('there is a pill per season, the running one pressed, and the address picks
   assert.match(calls[0].path, new RegExp(`season=${current() - 1}&`));
   assert.equal(document.querySelectorAll('#main [data-season]').length, current() - 2023 + 3); // a pill per season, the total and the hall of fame
   assert.equal(document.querySelector('[data-season][aria-pressed="true"]').textContent, String(current() - 1));
-  assert.equal(document.querySelectorAll('.ss-go').length, 8); // no current streak in an old season
-  assert.deepEqual(text('#ss-hours .ss-name'), ['Ana <b>', 'Bea']);
-  assert.equal(document.querySelector('.ss-rest'), null); // Cai and Dan did nothing that season: they are not listed, however they are today
+  assert.equal(document.querySelectorAll('.ss-card').length, 8); // no current streak in an old season
+  assert.deepEqual(text('#ss-hours .ss-name'), ['Bea', 'Ana <b>']); // Cai and Dan did nothing that season: they are not listed, however they are today
   assert.match(calls[0].path, /only_active=false/);
   window.location.hash = '';
 });
@@ -141,7 +98,7 @@ test('pressing a season loads it, follows it in the address and the last answer 
   assert.equal(window.location.hash, '#/season');
   await settle();
   assert.equal(text('h1')[0], `Temporada ${current()}`);
-  assert.equal(document.querySelectorAll('.ss-go').length, 9);
+  assert.equal(document.querySelectorAll('.ss-card').length, 9);
   assert.equal(calls.filter((c) => c.path.startsWith('/statistics/rankings')).length, 3);
 });
 
@@ -156,13 +113,12 @@ test('the Total has the two cards of the cost per hour of the games, and no othe
   });
   await page.render({ main: freshMain() });
   await settle();
-  assert.equal(document.querySelectorAll('[data-ranking="cheapest"], [data-ranking="priciest"]').length, 0);
+  assert.equal(document.querySelectorAll('#ss-cheapest, #ss-priciest').length, 0);
   document.querySelector('[data-season="0"]').click();
   await settle();
   assert.match(calls.at(-1).path, /season=0&ranking=.*games_value_cheapest,games_value_priciest/);
-  assert.match(document.querySelector('[data-ranking="cheapest"]').textContent, /Hades.*1,50/s);
-  page.follow('#/season/total/priciest');
-  assert.deepEqual(text('#ss-priciest .ss-name'), ['Doom', 'Hades']);
+  assert.deepEqual(text('#ss-cheapest .ss-name'), ['Doom', 'Hades']); // Hades is the first (the cheapest) and the podium puts the second at its left
+  assert.match(text('#ss-priciest .ss-value')[0], /1,50/); // the dearest is Doom (first, at the right): the second, Hades, is at the left
   window.location.hash = '';
 });
 
