@@ -7,6 +7,7 @@ import { createFolds, toggleFold } from '../../lib/fold.js';
 import { html, mount } from '../../lib/html.js';
 import { gameHref } from '../../lib/links.js';
 import * as seasons from '../../lib/seasons.js';
+import { setPageSubject } from '../../lib/page-subject.js';
 import { serviceLogo } from '../../ui/service-logos.js';
 import { toast } from '../../ui/toast.js';
 import { hydratePhotos, playerAvatar } from '../../ui/avatar.js';
@@ -63,6 +64,7 @@ const back = () => (history.length > 1 ? history.back() : (location.hash = '#/pl
 
 function draw(d) {
   const header = { user_id: d.user.id, name: d.user.name };
+  setPageSubject(d.user.name);
   mount(main, html`
     <button class="pf-btn gm-back" type="button" id="plBack">← Volver</button>
     <div class="pf-head">

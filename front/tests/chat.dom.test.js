@@ -285,3 +285,34 @@ test('the three dots of the typing indicator sit on the same line whatever the r
   for (const dot of dots) assert.equal(parseFloat(window.getComputedStyle(dot).marginTop || '0'), 0, `margin-top ${window.getComputedStyle(dot).marginTop}`);
   style.remove();
 });
+
+test('an answer leads to what it names; on a phone following a link closes the panel, and a reload keeps the links', async () => {
+  const links = [{ kind: 'player', id: '2', label: '<b>Ana</b>', season: null }, { kind: 'page', id: 'season', label: null, season: 2026 }];
+  installApi({ 'GET /chat/status': { available: true }, 'POST /chat': { answer: 'Ana', in_scope: true, links } });
+  await mountChat({ id: 1 });
+  openChat();
+  await ask('¿quién?');
+  assert.deepEqual(text('.chat-link'), ['<b>Ana</b>', 'Temporada 2026']);
+  assert.equal(q('.chat-link').getAttribute('href'), '#/player/2');
+  assert.deepEqual(JSON.parse(sessionStorage.getItem('lv-chat')).turns[1].links, links);
+  q('.chat-link').click();
+  assert.equal(q('.chat-panel').hidden, false); // a wide screen: the page is beside it
+  window.matchMedia = (query) => ({ matches: query.includes('max-width') });
+  q('.chat-link').click();
+  assert.ok(q('.chat-panel').hidden);
+  delete window.matchMedia;
+});
+
+test('opened on the page of a game it offers questions about that game', async () => {
+  const { setPageSubject } = await import('../js/lib/page-subject.js');
+  installApi({ 'GET /chat/status': { available: true } });
+  await mountChat({ id: 1 });
+  window.location.hash = '#/game/hades';
+  setPageSubject('Hades');
+  openChat();
+  assert.ok(text('.chat-chip').every((question) => question.includes('Hades')));
+  q('[data-close]').click();
+  window.location.hash = '#/games';
+  openChat();
+  assert.ok(text('.chat-chip').every((question) => !question.includes('Hades')));
+});

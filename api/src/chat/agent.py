@@ -5,7 +5,7 @@ tools.py) and hard caps on what one question may cost (UsageLimits, a timeout). 
 code, not only the prompt, knows when a question was out of scope."""
 import datetime
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent, RunContext
@@ -21,6 +21,7 @@ from ..database import models
 from ..utils import ai_build, ai_ledger, ai_providers, ai_quota, messages, seasons, settings
 from ..utils.logger import LogManager
 from .limits import LIMITS, MAX_HISTORY
+from .links import Link, links_of
 from .tools import TOOLS, ChatDeps
 
 logger = LogManager().get_logger()
@@ -41,6 +42,7 @@ class Reply(BaseModel):
 class Answer:
     text: str
     in_scope: bool
+    links: list[Link] = field(default_factory=list)
 
 
 agent = Agent(output_type=Reply, deps_type=ChatDeps, tools=TOOLS, retries=2, model_settings=SETTINGS)
@@ -127,7 +129,10 @@ def ask(db: Session, user: models.User, question: str, history: list[tuple[str, 
         db, status=ai_ledger.OK if reply.in_scope else ai_ledger.OFF_TOPIC,
         spent=ai_ledger.measure(result, provider, name, started, time.monotonic()), **recorded,
     )
-    return Answer(reply.answer.strip() if reply.in_scope else messages.CHAT_OFF_TOPIC, reply.in_scope)
+    if not reply.in_scope:
+        return Answer(messages.CHAT_OFF_TOPIC, False)
+    text = reply.answer.strip()
+    return Answer(text, True, links_of(db, text, result.new_messages()))
 
 
 def probe(model=None) -> str:

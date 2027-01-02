@@ -3,16 +3,17 @@
 // It lives outside #app, so changing page does not close it nor lose the conversation; it goes away with the session
 // (unmountChat). The conversation is kept in the tab (lib/chat.js), so a reload keeps it: the API stores nothing of it.
 import { api, jsonRequest } from '../lib/api.js';
-import { CONVERSATION_KEY, MAX_QUESTION, packConversation, parseAnswer, pickSuggestions, toRequest, unpackConversation } from '../lib/chat.js';
+import { CONVERSATION_KEY, MAX_QUESTION, SUGGESTION_COUNT, answerLinks, packConversation, pageQuestions, parseAnswer, pickSuggestions, toRequest, unpackConversation } from '../lib/chat.js';
 import { closeOnBack } from '../lib/close-on-back.js';
 import { html, mount } from '../lib/html.js';
-import { iconClose, iconPlus, iconSend, iconUndo } from './icons.js';
+import { pageSubject } from '../lib/page-subject.js';
+import { iconChart, iconClose, iconGamepad, iconPerson, iconPlus, iconSend, iconUndo } from './icons.js';
 import { offerAssistant } from './search.js';
 
 const ID = 'chat-root';
 
 let turns = []; // { role: 'user' | 'assistant' | 'error', content, failed? }
-let suggestions = pickSuggestions(); // the questions offered while the conversation is empty: others each time one starts
+let suggestions = []; // the questions offered while the conversation is empty: of the page, and others each time one starts
 let open = false;
 let busy = false;
 let abort = null;
@@ -40,6 +41,16 @@ function answerMarkup(text) {
   });
 }
 
+const LINK_ICONS = { player: iconPerson, game: iconGamepad, page: iconChart };
+
+// what the answer names and the page it comes from: the API works them out (api/src/chat/links.py), never the model
+function linksMarkup(links) {
+  const list = answerLinks(links);
+  return list.length ? html`<div class="chat-links">${list.map((l) => html`<a class="chat-link" href="${l.href}">${LINK_ICONS[l.kind]()}<span>${l.label}</span></a>`)}</div>` : '';
+}
+
+const newSuggestions = () => pickSuggestions(SUGGESTION_COUNT, Math.random, pageQuestions(location.hash, pageSubject()));
+
 // the storage may be blocked: the conversation is only not kept then
 function stored(action) {
   try {
@@ -53,7 +64,7 @@ function stored(action) {
 function bubble(turn, i) {
   if (turn.role === 'user') return html`<div class="chat-msg chat-me">${turn.content}</div>`;
   if (turn.role === 'error') return html`<div class="chat-msg chat-error" role="alert">${turn.content}${i === turns.length - 1 && !switchedOff ? html`<button type="button" class="chat-retry" data-retry>${iconUndo()} Reintentar</button>` : ''}</div>`;
-  return html`<div class="chat-msg chat-bot">${answerMarkup(turn.content)}</div>`;
+  return html`<div class="chat-msg chat-bot">${answerMarkup(turn.content)}</div>${linksMarkup(turn.links)}`;
 }
 
 function welcome() {
@@ -114,7 +125,7 @@ async function send(text) {
   try {
     const answer = await api('/chat', { ...jsonRequest('POST', body), signal: mine.signal });
     if (!answer) return; // 401: the session ended and the widget with it
-    turns.push({ role: 'assistant', content: answer.answer });
+    turns.push({ role: 'assistant', content: answer.answer, links: answer.links });
   } catch (err) {
     if (err.name === 'AbortError') return;
     if (err.status === 503) switchedOff = true;
@@ -170,6 +181,7 @@ function setOpen(value) {
   release?.();
   release = open ? closeOnBack(() => setOpen(false)) : null;
   if (!open && switchedOff) return unmountChat();
+  if (open && !turns.length) suggestions = newSuggestions();
   render();
   followViewport(open);
   if (!open) document.querySelectorAll('[data-search]').forEach((el) => el.focus({ preventScroll: true })); // back to where it was opened: only the one on screen takes it
@@ -185,12 +197,15 @@ function reset() {
   abort?.abort();
   abort = null;
   turns = [];
-  suggestions = pickSuggestions();
+  suggestions = newSuggestions();
   busy = false;
   render();
 }
 
+const fullScreen = () => Boolean(window.matchMedia?.('(max-width: 599px)').matches); // css/chat.css
+
 function onClick(e) {
+  if (e.target.closest('.chat-link') && fullScreen()) return setOpen(false); // on a phone it would cover the page it leads to
   const target = e.target.closest('button');
   if (!target) return;
   if (target.matches('[data-close]')) setOpen(false);
@@ -276,7 +291,7 @@ export function unmountChat() {
   root()?.remove();
   turns = [];
   stored(() => sessionStorage.removeItem(CONVERSATION_KEY));
-  suggestions = pickSuggestions();
+  suggestions = [];
   open = false;
   busy = false;
   cleanup = null;

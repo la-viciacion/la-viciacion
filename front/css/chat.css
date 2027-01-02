@@ -49,6 +49,15 @@
 .chat-bot code { padding: 1px 5px; border-radius: 5px; background: rgba(255, 255, 255, 0.08); font-size: 0.9em; }
 .chat-error { align-self: flex-start; color: #fca5a5; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.35); }
 
+.chat-links { align-self: flex-start; display: flex; flex-wrap: wrap; gap: 6px; max-width: 100%; margin-bottom: 4px; }
+.chat-link {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; max-width: 100%; padding: 0 12px; border: 1px solid var(--border-accent);
+  border-radius: var(--radius-pill); color: var(--accent-teal); font-size: 0.85rem; font-weight: 600; text-decoration: none;
+}
+.chat-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-link svg { flex: none; width: 16px; height: 16px; }
+.chat-link:hover { background: rgba(61, 217, 179, 0.1); }
+.chat-link:focus-visible { outline: 2px solid var(--accent-teal); outline-offset: 2px; }
 .chat-retry { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 7px 12px; border: 1px solid currentColor; border-radius: var(--radius-pill); background: none; color: inherit; font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
 
 .chat-welcome { color: var(--text-secondary); font-size: 0.94rem; }

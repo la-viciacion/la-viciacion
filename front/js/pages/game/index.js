@@ -6,6 +6,7 @@ import { html, mount } from '../../lib/html.js';
 import { paceLines } from '../../lib/pace.js';
 import { perHour } from '../../lib/money.js';
 import { wantedBy } from '../../lib/wishlist.js';
+import { setPageSubject } from '../../lib/page-subject.js';
 import { hydratePhotos, playerAvatar } from '../../ui/avatar.js';
 import { scoreBadge } from '../../ui/score-badge.js';
 import { showExtras } from '../../ui/game-extras.js';
@@ -51,6 +52,7 @@ const tagPills = (list) => list.map((tag) => html`<span class="pf-tag muted">${t
 
 function draw(data) {
   const { game, summary, players } = data;
+  setPageSubject(game.name);
   // RAWG repeats some genres among its tags (Indie, Action...): showing them twice says nothing more
   const known = new Set(game.genres.map((genre) => genre.toLowerCase()));
   const tags = (game.tags || []).filter((tag) => !known.has(tag.toLowerCase()));

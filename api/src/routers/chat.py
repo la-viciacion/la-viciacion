@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from .. import auth
 from ..auth import get_db
 from ..chat import agent, limits
+from ..chat.links import Link
 from ..clients.ai_error import wait_text
 from ..database import models
 from ..utils import ai_fallback, ai_ledger, ai_source, in_flight, messages, user_settings
@@ -44,6 +45,7 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     answer: str
     in_scope: bool
+    links: list[Link] = []  # where the answer leads (chat/links.py)
 
 
 @router.get("/status")
@@ -94,4 +96,4 @@ def ask(
             )
         except ai_fallback.Failed as failed:
             raise ai_fallback.explain(failed.attempts, lambda: ai_source.way_out("chat", decision.fallback_locked))
-        return ChatResponse(answer=answer.text, in_scope=answer.in_scope)
+        return ChatResponse(answer=answer.text, in_scope=answer.in_scope, links=answer.links)

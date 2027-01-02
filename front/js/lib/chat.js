@@ -1,5 +1,7 @@
 // The chat's pure logic: what goes to the API and how an answer is split for display. The widget is ui/chat.js.
 
+import { gameHref } from './links.js';
+
 export const MAX_TURNS = 10; // the API keeps the last 10 messages of the history (api/src/chat/agent.py MAX_HISTORY)
 export const MAX_QUESTION = 500;
 const MAX_TURN_TEXT = 2000;
@@ -10,78 +12,144 @@ const MAX_TURN_TEXT = 2000;
 // and one that one or two calls of the tools answer: a question that needs a call per player, or that leaves the model
 // to decide what to look at, can run out of the limits of a question (api/src/chat/agent.py LIMITS).
 export const SUGGESTION_COUNT = 3;
-export const SUGGESTIONS = [
-  // the group's rankings
-  '¿Quién lleva más horas este año?',
-  '¿Quién ha jugado más horas en total?',
-  '¿Cuál es el top 5 de jugadores por horas?',
-  '¿Quién tiene la mejor racha de días seguidos?',
-  '¿Quién tiene ahora mismo la racha más larga?',
-  '¿Quién ha jugado más días distintos este año?',
-  '¿Quién ha completado más juegos este año?',
-  '¿Quién ha desbloqueado más logros este año?',
-  '¿Quién ha jugado a más juegos distintos este año?',
-  '¿Quién tiene mejor proporción de juegos completados?',
-  '¿Quién ganó el ranking de horas el año pasado?',
-  '¿Quién desbloqueó más logros el año pasado?',
-  // the group's games
-  '¿Cuáles son los juegos más jugados del grupo este año?',
-  '¿Cuáles son los juegos más jugados de toda la historia?',
-  // what is happening
-  '¿Alguien está jugando ahora mismo?',
-  '¿Qué ha estado jugando el grupo últimamente?',
-  '¿Quién ha jugado más recientemente?',
-  '¿Qué juegos se han completado en los últimos días?',
-  '¿Qué logros se han desbloqueado últimamente?',
-  '¿Cuántos jugadores somos y cuántas horas llevamos entre todos?',
-  // about the user
-  '¿Cuál es mi racha actual?',
-  '¿Cuál es mi mejor racha de siempre?',
-  '¿Cuántas horas llevo este año?',
-  '¿Cuántas horas he jugado en total?',
-  '¿Cuáles son mis juegos más jugados?',
-  '¿Cuántos juegos he completado este año?',
-  '¿Cuántos logros tengo?',
-  '¿Qué logros he conseguido últimamente?',
-  '¿En qué puesto voy en horas este año?',
-  '¿Cuánto me falta para alcanzar al primero en horas?',
-  '¿Con quién tengo más afinidad de gustos?',
-  // about the app and the chat itself
-  '¿Cómo funcionan las temporadas?',
-  '¿Cómo se cuentan los días de la racha?',
-  '¿Cómo registro una sesión que se me olvidó?',
-  '¿Cómo funcionan los retos?',
-  '¿Cómo recibo los avisos en el móvil?',
-  '¿Quién puede ver mis datos?',
-  '¿Cómo puedo exportar mis datos?',
-  '¿Qué logros me faltan por conseguir?',
-  '¿Cuántas preguntas me quedan en el chat?',
-  '¿Qué límites tiene el chat?',
-  // the wishlist
-  '¿Qué juegos tengo en mi lista de deseados?',
-  '¿A qué estoy esperando que salga?',
-  '¿Cuándo sale el próximo juego de mi lista de deseados?',
-  '¿Para qué sirve la lista de deseados?',
-  '¿Alguien más del grupo quiere los mismos juegos que yo?',
-  // the catalog
-  '¿Qué juegos de terror tenemos?',
-  '¿Qué juegos de rol hay en el catálogo?',
-  '¿Qué juegos de plataformas tenemos?',
-  '¿Qué juegos cooperativos hay?',
-  '¿Qué juegos de mundo abierto tenemos?',
-  '¿Qué juegos de carreras hay en el catálogo?',
-  '¿Qué juegos de estrategia tenemos?',
-  '¿Qué juegos indie hay en el catálogo?',
-  '¿Qué juegos de puzles tenemos?',
-  '¿Qué juegos de lucha hay?',
+// By subject, so a page can offer the ones that go with it (PAGE_TOPICS).
+const TOPICS = {
+  rankings: [
+    '¿Quién lleva más horas este año?',
+    '¿Quién ha jugado más horas en total?',
+    '¿Cuál es el top 5 de jugadores por horas?',
+    '¿Quién tiene la mejor racha de días seguidos?',
+    '¿Quién tiene ahora mismo la racha más larga?',
+    '¿Quién ha jugado más días distintos este año?',
+    '¿Quién ha completado más juegos este año?',
+    '¿Quién ha desbloqueado más logros este año?',
+    '¿Quién ha jugado a más juegos distintos este año?',
+    '¿Quién tiene mejor proporción de juegos completados?',
+    '¿Quién ganó el ranking de horas el año pasado?',
+    '¿Quién desbloqueó más logros el año pasado?',
+  ],
+  groupGames: [
+    '¿Cuáles son los juegos más jugados del grupo este año?',
+    '¿Cuáles son los juegos más jugados de toda la historia?',
+  ],
+  activity: [
+    '¿Alguien está jugando ahora mismo?',
+    '¿Qué ha estado jugando el grupo últimamente?',
+    '¿Quién ha jugado más recientemente?',
+    '¿Qué juegos se han completado en los últimos días?',
+    '¿Qué logros se han desbloqueado últimamente?',
+    '¿Cuántos jugadores somos y cuántas horas llevamos entre todos?',
+  ],
+  mine: [
+    '¿Cuál es mi racha actual?',
+    '¿Cuál es mi mejor racha de siempre?',
+    '¿Cuántas horas llevo este año?',
+    '¿Cuántas horas he jugado en total?',
+    '¿Cuáles son mis juegos más jugados?',
+    '¿Cuántos juegos he completado este año?',
+    '¿Cuántos logros tengo?',
+    '¿Qué logros he conseguido últimamente?',
+    '¿En qué puesto voy en horas este año?',
+    '¿Cuánto me falta para alcanzar al primero en horas?',
+    '¿Con quién tengo más afinidad de gustos?',
+  ],
+  app: [
+    '¿Cómo funcionan las temporadas?',
+    '¿Cómo se cuentan los días de la racha?',
+    '¿Cómo registro una sesión que se me olvidó?',
+    '¿Cómo funcionan los retos?',
+    '¿Cómo recibo los avisos en el móvil?',
+    '¿Quién puede ver mis datos?',
+    '¿Cómo puedo exportar mis datos?',
+    '¿Qué logros me faltan por conseguir?',
+    '¿Cuántas preguntas me quedan en el chat?',
+    '¿Qué límites tiene el chat?',
+  ],
+  wishlist: [
+    '¿Qué juegos tengo en mi lista de deseados?',
+    '¿A qué estoy esperando que salga?',
+    '¿Cuándo sale el próximo juego de mi lista de deseados?',
+    '¿Para qué sirve la lista de deseados?',
+    '¿Alguien más del grupo quiere los mismos juegos que yo?',
+  ],
+  catalog: [
+    '¿Qué juegos de terror tenemos?',
+    '¿Qué juegos de rol hay en el catálogo?',
+    '¿Qué juegos de plataformas tenemos?',
+    '¿Qué juegos cooperativos hay?',
+    '¿Qué juegos de mundo abierto tenemos?',
+    '¿Qué juegos de carreras hay en el catálogo?',
+    '¿Qué juegos de estrategia tenemos?',
+    '¿Qué juegos indie hay en el catálogo?',
+    '¿Qué juegos de puzles tenemos?',
+    '¿Qué juegos de lucha hay?',
+  ],
+};
+export const SUGGESTIONS = Object.values(TOPICS).flat();
+
+// What each page is about, by the start of its address: its questions are offered first
+const PAGE_TOPICS = [
+  ['#/season', ['rankings']],
+  ['#/players', ['rankings', 'activity']],
+  ['#/activity', ['activity']],
+  ['#/games', ['catalog', 'groupGames']],
+  ['#/library', ['groupGames', 'catalog']],
+  ['#/recommendations', ['catalog']],
+  ['#/wishlist', ['wishlist']],
+  ['#/calendar', ['wishlist']],
+  ['#/profile/ajustes', ['app']],
+  ['#/profile', ['mine']],
+];
+const PAGE_QUESTIONS = [
+  ['#/achievements', ['¿Qué logros me faltan por conseguir?', '¿Cuántos logros tengo?', '¿Qué logros se han desbloqueado últimamente?', '¿Quién ha desbloqueado más logros este año?']],
+  ['#/challenges', ['¿Cómo funcionan los retos?', '¿Qué ha estado jugando el grupo últimamente?', '¿Cuál es mi racha actual?']],
 ];
 
-/** `count` different questions of the list, at random (the list itself is left as it is). */
-export function pickSuggestions(count = SUGGESTION_COUNT, random = Math.random) {
-  const pool = [...SUGGESTIONS];
+// The page of a game or of a player: about the one on it
+const ABOUT = {
+  '#/game/': (name) => [`¿Quién ha jugado más a ${name}?`, `¿Cuánto se tarda en terminar ${name}?`, `¿Quién ha completado ${name}?`, `¿Qué nota le da el grupo a ${name}?`],
+  '#/player/': (name) => [`¿A qué ha jugado más ${name} este año?`, `¿Cuántas horas ha jugado ${name} en total?`, `¿Qué logros ha conseguido ${name} últimamente?`, `¿Qué afinidad tengo con ${name}?`],
+};
+
+/** The questions that go with a page: `hash` is its address and `subject` the game or the player it is about, if any. */
+export function pageQuestions(hash = '', subject = '') {
+  const at = (list) => list.find(([prefix]) => hash.startsWith(prefix))?.[1];
+  const about = Object.keys(ABOUT).find((prefix) => hash.startsWith(prefix));
+  if (about) return subject ? ABOUT[about](subject) : [];
+  return at(PAGE_QUESTIONS) ?? (at(PAGE_TOPICS) ?? []).flatMap((topic) => TOPICS[topic]);
+}
+
+/** `count` different questions at random: the ones that go with the page (`first`) and, if they are not enough, others of the
+ * list (both are left as they are). */
+export function pickSuggestions(count = SUGGESTION_COUNT, random = Math.random, first = []) {
   const picked = [];
-  while (picked.length < count && pool.length) picked.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
+  for (const pool of [[...first], SUGGESTIONS.filter((question) => !first.includes(question))]) {
+    while (picked.length < count && pool.length) picked.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
+  }
   return picked;
+}
+
+// The pages of the app an answer can lead to, by the name the API gives them (api/src/chat/links.py)
+const PAGES = {
+  season: { label: 'Temporada', href: '#/season' },
+  players: { label: 'Jugadores', href: '#/players' },
+  activity: { label: 'Actividad', href: '#/activity' },
+  achievements: { label: 'Logros', href: '#/achievements' },
+  wishlist: { label: 'Deseados', href: '#/wishlist' },
+};
+
+/** The links of an answer as { kind, label, href }: what is not a player, a game or a page known here is left out. */
+export function answerLinks(links) {
+  return (Array.isArray(links) ? links : []).map((link) => {
+    if (link?.kind === 'player' && link.label) return { kind: 'player', label: link.label, href: `#/player/${encodeURIComponent(link.id)}` };
+    if (link?.kind === 'game' && link.label) return { kind: 'game', label: link.label, href: gameHref(link.id) };
+    const page = link?.kind === 'page' && Object.hasOwn(PAGES, link.id) ? PAGES[link.id] : null;
+    if (!page) return null;
+    if (link.id !== 'season' || !Number.isInteger(link.season)) return { kind: 'page', ...page };
+    return link.season === 0
+      ? { kind: 'page', label: 'Rankings del total', href: '#/season/total' }
+      : { kind: 'page', label: `Temporada ${link.season}`, href: `#/season/${link.season}` };
+  }).filter(Boolean);
 }
 
 /** The body of POST /chat: the question and the last turns before it. A turn that failed never got an answer, so it
@@ -118,7 +186,7 @@ export function unpackConversation(raw, userId) {
   if (!kept || kept.user !== userId || !Array.isArray(kept.turns)) return [];
   const turns = kept.turns
     .filter((t) => ROLES.includes(t?.role) && typeof t.content === 'string')
-    .map((t) => ({ role: t.role, content: t.content, ...(t.failed ? { failed: true } : {}) }));
+    .map((t) => ({ role: t.role, content: t.content, ...(t.failed ? { failed: true } : {}), ...(Array.isArray(t.links) ? { links: t.links } : {}) }));
   const last = turns.at(-1);
   if (last?.role === 'user') {
     last.failed = true;
