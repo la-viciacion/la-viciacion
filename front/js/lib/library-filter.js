@@ -98,14 +98,34 @@ const plain = (text) => String(text ?? '').normalize('NFD').replace(/[\u0300-\u0
 export const entryPlatforms = (entry) => entry.platforms
   || (entry.platform_id ? [{ id: entry.platform_id, name: entry.platform_name }] : []);
 
-/** The entries that pass every filter that is set; `rated` is "yes" or "no". Keeps the order. */
-export function filterEntries(entries, filters, now = new Date()) {
+/** The library has an entry per game and season; a player thinks of games. One item per game, in the order of the entries:
+ * that of its latest season (its state and what can be done with it), with the time, the last session and the platforms of
+ * all of them, its `state` and its entries, newest first, in `seasons`. */
+export function groupGames(entries, now = new Date()) {
+  const games = new Map();
+  for (const g of entries) games.set(g.game_id, [...(games.get(g.game_id) || []), g]);
+  return [...games.values()].map((list) => {
+    const all = [...list].sort((a, b) => b.season - a.season);
+    const [latest] = all;
+    return {
+      ...latest,
+      played_time: all.reduce((sum, g) => sum + (g.played_time || 0), 0),
+      last_played: all.map((g) => g.last_played).filter(Boolean).sort().at(-1) ?? null,
+      platforms: latest.platforms && [...new Map(all.flatMap(entryPlatforms).map((p) => [String(p.id), p])).values()],
+      state: entryState(latest, now), // not from the totals: a game played last year can be untouched in this one
+      seasons: all,
+    };
+  });
+}
+
+/** The games (groupGames) that pass every filter that is set; `rated` is "yes" or "no". Keeps the order. With a season
+ * only what was done in it counts; without one, a game completed in any season is a completed one. */
+export function filterGames(entries, filters, now = new Date()) {
   const { q, season, state, rated, platform } = { ...NO_FILTERS, ...filters };
   const needle = plain(q).trim();
-  return entries.filter((g) => (
+  return groupGames(season ? entries.filter((g) => String(g.season) === String(season)) : entries, now).filter((g) => (
     (!needle || plain(g.game_name).includes(needle))
-    && (!season || String(g.season) === String(season))
-    && (!state || entryState(g, now) === state)
+    && (!state || g.state === state || (state === 'completed' && g.seasons.some((entry) => entry.completed)))
     && (!rated || (rated === 'yes') === (g.score != null))
     && (!platform || (entryPlatforms(g).length ? entryPlatforms(g) : [{ id: NO_PLATFORM }]).some((p) => String(p.id) === String(platform)))
   ));

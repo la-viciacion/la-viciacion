@@ -191,6 +191,15 @@ input.pf-switch[type="checkbox"]:focus-visible { outline: 2px solid var(--accent
 .pf-game-actions .pf-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 11px; font-size: 0.8rem; }
 .pf-game-actions .pf-btn svg { flex-shrink: 0; }
 .pf-game-more, .pf-lib-filters { display: none !important; }
+/* a game played in several seasons: a line for each, out with "..." or "Por temporada" */
+.pf-by-seasons { display: none; width: 100%; margin: 0; padding: 0 12px; list-style: none; background: var(--bg-surface); border-radius: var(--radius-sm); }
+.pf-game.unfolded .pf-by-seasons { display: block; }
+.pf-by-seasons li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 0; }
+.pf-by-seasons li + li { border-top: 1px solid var(--border); }
+.pf-by-season-text { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: 0.85rem; color: var(--text-secondary); }
+.pf-by-season-text strong { color: var(--text-primary); }
+.pf-by-season-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.pf-by-season-actions .pf-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; font-size: 0.8rem; }
 @media (max-width: 700px) {
   /* a row is the cover, two or three lines and "..."; its buttons, with their names, come out under it */
   .pf-game { position: relative; align-items: flex-start; }
@@ -199,6 +208,9 @@ input.pf-switch[type="checkbox"]:focus-visible { outline: 2px solid var(--accent
   .pf-game-more[aria-expanded="true"] { background: var(--bg-card-hover); color: var(--accent-teal); }
   .pf-game-actions { display: none; width: 100%; margin-left: 0; grid-template-columns: 1fr 1fr; }
   .pf-game.unfolded .pf-game-actions:not(:empty) { display: grid; }
+  .pf-by-season { display: none !important; } /* "..." already opens them */
+  .pf-by-season-text { flex: 1 1 120px; } /* beside its button: the state wraps under the time */
+  .pf-by-season-actions .pf-btn { min-height: 40px; }
   .pf-game-actions .pf-btn { min-height: 44px; padding: 6px 8px; }
   .pf-game:not(.unfolded) .pf-lock { display: none; }
   /* platforms, time, last session and price as one line of text */
