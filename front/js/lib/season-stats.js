@@ -1,4 +1,4 @@
-// The rankings of the Temporada page (the ones of GET /statistics/rankings), a board with a line each and a list with bars.
+// The rankings of the Temporada page (the ones of GET /statistics/rankings), a podium and bars for each.
 // Pure (no DOM) so it can be tested. `value` is the number the bar is drawn from, `text` what is written next to it.
 import { DAY_RULE } from './day-rule.js';
 import { formatDuration } from './format.js';
@@ -6,24 +6,21 @@ import { perHour } from './money.js';
 import { FIRST, current } from './seasons.js';
 
 const count = (key) => (e) => e[key];
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const days = (n) => plural(n, 'día', 'días');
-const games = (n) => plural(n, 'juego', 'juegos');
-const achievements = (n) => plural(n, 'logro', 'logros');
+const days = (n) => `${n} ${n === 1 ? 'día' : 'días'}`;
 
 /** The pill that adds every season together: it is the API's `season=0` (no real season is 0). */
 export const TOTAL = 0;
 
-/** Every ranking, in the order the page shows them. `api` is the name the API knows it by; `total: true` one that only exists in the Total; `order: 'asc'` one where the lowest value is the best; `then` the rankings that break a tie, in order (see rowsOf); `info` the text of an "i" beside the title, when the figure needs explaining; `gap` how the distance between two values is written (see behind); `rows: 'games'` is a ranking of games, not of players. */
+/** Every ranking, in the order the page shows them. `api` is the name the API knows it by; `total: true` one that only exists in the Total; `order: 'asc'` one where the lowest value is the best; `then` the rankings that break a tie, in order (see rowsOf); `info` the text of an "i" beside the title, when the figure needs explaining; `rows: 'games'` is a ranking of games, not of players. */
 export const RANKINGS = [
-  { id: 'hours', gap: formatDuration, then: ['days', 'games'], api: 'user_hours', title: 'Tiempo jugado', value: count('played_time'), text: (e) => formatDuration(e.played_time) },
-  { id: 'days', gap: days, then: ['hours', 'games'], api: 'user_days', info: DAY_RULE, title: 'Días jugados', value: count('played_days'), text: (e) => days(e.played_days) },
-  { id: 'games', gap: games, then: ['hours', 'days'], api: 'user_played_games', title: 'Juegos jugados', value: count('played_games'), text: count('played_games') },
-  { id: 'completed', gap: games, then: ['ratio', 'hours'], api: 'user_completed_games', title: 'Juegos completados', value: count('completed_games'), text: count('completed_games') },
-  { id: 'ratio', gap: (n) => plural(Math.round(n * 100), 'punto', 'puntos'), then: ['completed', 'hours'], api: 'user_ratio', title: 'Ratio de completado', value: count('ratio'), text: (e) => `${Math.round(e.ratio * 100)} %` },
-  { id: 'achievements', gap: achievements, then: ['hours', 'days'], api: 'achievements', title: 'Logros', value: count('achievements'), text: count('achievements') },
-  { id: 'best-streak', gap: days, then: ['days', 'hours'], api: 'user_best_streak', info: DAY_RULE, title: 'Mejor racha', value: count('best_streak'), text: (e) => days(e.best_streak) },
-  { id: 'current-streak', gap: days, then: ['best-streak', 'days', 'hours'], api: 'user_current_streak', info: DAY_RULE, title: 'Racha actual', value: count('current_streak'), text: (e) => days(e.current_streak) },
+  { id: 'hours', then: ['days', 'games'], api: 'user_hours', title: 'Tiempo jugado', value: count('played_time'), text: (e) => formatDuration(e.played_time) },
+  { id: 'days', then: ['hours', 'games'], api: 'user_days', info: DAY_RULE, title: 'Días jugados', value: count('played_days'), text: (e) => days(e.played_days) },
+  { id: 'games', then: ['hours', 'days'], api: 'user_played_games', title: 'Juegos jugados', value: count('played_games'), text: count('played_games') },
+  { id: 'completed', then: ['ratio', 'hours'], api: 'user_completed_games', title: 'Juegos completados', value: count('completed_games'), text: count('completed_games') },
+  { id: 'ratio', then: ['completed', 'hours'], api: 'user_ratio', title: 'Ratio de completado', value: count('ratio'), text: (e) => `${Math.round(e.ratio * 100)} %` },
+  { id: 'achievements', then: ['hours', 'days'], api: 'achievements', title: 'Logros', value: count('achievements'), text: count('achievements') },
+  { id: 'best-streak', then: ['days', 'hours'], api: 'user_best_streak', info: DAY_RULE, title: 'Mejor racha', value: count('best_streak'), text: (e) => days(e.best_streak) },
+  { id: 'current-streak', then: ['best-streak', 'days', 'hours'], api: 'user_current_streak', info: DAY_RULE, title: 'Racha actual', value: count('current_streak'), text: (e) => days(e.current_streak) },
   { id: 'most-played', api: 'games_most_played', title: 'Juegos más jugados', rows: 'games', value: count('played_time'), text: (e) => formatDuration(e.played_time) },
   // The cost per hour of the group's games (never a player, never a price): it comes from what everybody paid over all their
   // hours, not from a season, so these two cards only exist in the Total. The cheapest has the shortest bar the lowest value.
@@ -41,22 +38,13 @@ export const rankingsPath = (season = current()) => `/statistics/rankings?only_a
 /** Does the address ask for the hall of fame (`#/season/fame`)? */
 export const isFameHash = (hash) => /^#\/season\/fame\/?$/.test(hash ?? '');
 
-/** The season an address asks for (`#/season/2025`), or TOTAL (`#/season/total`), whatever ranking follows it; the running one when it names none or a season that cannot exist. */
+/** The season an address asks for (`#/season/2025`), or TOTAL (`#/season/total`); the running one when it names none or a season that cannot exist. */
 export function seasonFromHash(hash, now = new Date()) {
-  if (/^#\/season\/total(\/|$)/.test(hash ?? '')) return TOTAL;
-  const match = /^#\/season\/(\d{4})(\/|$)/.exec(hash ?? '');
+  if (/^#\/season\/total\/?$/.test(hash ?? '')) return TOTAL;
+  const match = /^#\/season\/(\d{4})\/?$/.exec(hash ?? '');
   const year = match ? Number(match[1]) : null;
   return year !== null && year >= FIRST && year <= current(now) ? year : current(now);
 }
-
-/** The ranking an address opens (`#/season/hours`, `#/season/2025/hours`), or null when it names none that the season has. */
-export function rankingFromHash(hash, season = current()) {
-  const id = /^#\/season\/(?:(?:\d{4}|total)\/)?([a-z-]+)\/?$/.exec(hash ?? '')?.[1];
-  return rankingsOf(season).some((r) => r.id === id) ? id : null;
-}
-
-/** The address of a season (a year, TOTAL or 'fame'), with one of its rankings open if `id` is given. */
-export const seasonHref = (season, id = null) => ['#/season', season === current() ? null : season === TOTAL ? 'total' : season, id].filter((part) => part !== null).join('/');
 
 const rowsOfType = (answer, ranking) => {
   const data = (Array.isArray(answer) ? answer : []).find((r) => r.type === ranking.api)?.data;
@@ -115,7 +103,5 @@ export function splitRows(rows, ranking) {
   return { placed: rows.filter(has), rest: rows.filter((row) => !has(row)) };
 }
 
-/** What separates a player from the one right ahead. Two values that read the same are a tie for whoever looks at them. */
-export const behind = (ranking, ahead, row) => (ranking.text(ahead) === ranking.text(row)
-  ? `Empate con ${ahead.name}, que va delante`
-  : `A ${ranking.gap(ranking.value(ahead) - ranking.value(row))} de ${ahead.name}`);
+/** The first three rows laid out as a podium: second, first, third (fewer when there are fewer rows). */
+export const podiumOrder = (rows) => [1, 0, 2].filter((i) => i < Math.min(rows.length, 3));
