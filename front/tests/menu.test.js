@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { activeItem, bottomTabs, menuFoot, menuPages, menuSections, sectionOf } from '../js/lib/menu.js';
+import { activeItem, bottomTabs, groupTabs, menuFoot, menuPages, menuSections, sectionOf } from '../js/lib/menu.js';
 
 const ids = () => menuSections().flatMap((s) => s.items.map((i) => i.id));
 
@@ -65,4 +65,11 @@ test('an address highlights its item, the most specific one first', () => {
 
 test('a page without an item highlights nothing', () => {
   assert.equal(activeItem('#/profilex'), null);
+});
+
+test('the pages of the group show each other as tabs, and no other page does', () => {
+  for (const hash of ['#/season', '#/season/2025/hours', '#/players', '#/challenges', '#/achievements']) {
+    assert.deepEqual(groupTabs(hash).map((t) => t.label), ['Temporada', 'Jugadores', 'Retos', 'Logros'], hash);
+  }
+  for (const hash of ['', '#', '#/player/ana', '#/games', '#/admin', '#/recap']) assert.deepEqual(groupTabs(hash), [], hash);
 });

@@ -4,7 +4,7 @@ import { html, mount } from '../lib/html.js';
 import { skinFor } from '../lib/easter-eggs.js';
 import { knownBirthDate } from './birthday.js';
 import { startPresence } from '../lib/presence.js';
-import { activeItem, bottomTabs, sectionOf } from '../lib/menu.js';
+import { activeItem, bottomTabs, groupTabs, sectionOf } from '../lib/menu.js';
 import * as icons from './icons.js';
 import { iconBell, iconHome, iconMenu, iconSearch, iconShield } from './icons.js';
 import { mountMenu } from './menu.js';
@@ -87,6 +87,15 @@ function bottomBar() {
     </nav>`;
 }
 
+// The pages of the group at the top of each of them, on a phone (a wide screen has the menu).
+function groupNav() {
+  const tabs = groupTabs(location.hash);
+  if (!tabs.length) return '';
+  const current = activeItem(location.hash);
+  return html`
+    <nav class="group-tabs" aria-label="Grupo">${tabs.map((t) => html`<a href="${t.href}" ${current === t.id ? html`aria-current="page"` : ''}>${t.label}</a>`)}</nav>`;
+}
+
 /** Show how many notices are unread on the bell (nothing when there are none or the count cannot be read). */
 export function setUnread(count) {
   const badge = document.getElementById('bellBadge');
@@ -104,6 +113,7 @@ export function renderShell({ user, active, mainClass = '', onLogout }) {
     <div class="home-page">
       ${navbar(user, active)}
       <div class="notice-slot" id="noticeSlot"></div>
+      ${groupNav()}
       <main class="home-main ${mainClass}"></main>
       ${bottomBar()}
     </div>`);
