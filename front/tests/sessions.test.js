@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fromInputValue, toInputValue } from '../js/lib/format.js';
 import { available, current, isCurrent, isOpen, open } from '../js/lib/seasons.js';
-import { confirmQuestion, sessionProblem } from '../js/pages/home/sessions.js';
+import { confirmQuestion, sessionProblem, timesOf } from '../js/pages/home/sessions.js';
 
 const NOW = new Date(2026, 8, 29, 20, 0); // Tue 29 Sep 2026 20:00 local
 
@@ -60,4 +60,10 @@ test('sessionProblem explains what is wrong', () => {
 test('exactly 24 hours is allowed, one minute more is not', () => {
   assert.equal(sessionProblem('2026-09-28T10:00', '2026-09-29T10:00', NOW), null);
   assert.match(sessionProblem('2026-09-28T09:59', '2026-09-29T10:00', NOW), /24 horas/);
+});
+
+test('a duration counts up to now, or from the start the player has written', () => {
+  const now = new Date(2026, 5, 17, 12, 0, 40);
+  assert.deepEqual(timesOf(90, '', now), ['2026-06-17T10:30', '2026-06-17T12:00']);
+  assert.deepEqual(timesOf(60, '2026-06-16T23:30', now), ['2026-06-16T23:30', '2026-06-17T00:30']);
 });

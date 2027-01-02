@@ -47,7 +47,7 @@ test('the search waits for the typing to stop, and asks at least two characters'
   type('#gamePickerSearch', 'c');
   mock.timers.tick(250);
   assert.equal(text('#gamePickerResults')[0], 'Escribe al menos 2 caracteres');
-  assert.equal(calls.length, 1); // only the platforms of beforeEach
+  assert.deepEqual(calls.filter((c) => c.path.startsWith('/games')), []);
 
   installApi({ 'GET /games/?name=ce': [{ id: 'celeste', name: 'Celeste', image_url: null }, { id: 'ceres', name: 'Ceres <i>', image_url: 'https://img/c.jpg' }] });
   type('#gamePickerSearch', 'ce');
@@ -356,4 +356,36 @@ test('on a game played before, the last platform comes first and "Otra plataform
   assert.equal(text('.modal-hint')[0], 'Elige la nueva plataforma');
   assert.match(text('[data-platform]')[1], /Nintendo Switch\s*Ya usada/);
   assert.equal(document.querySelectorAll('[data-platform]').length, 2);
+});
+
+const GROUPS = { total_games: 2, groups: [
+  { game_id: 'hades', game_name: 'Hades <b>', platform: 'switch', last_played: '2026-06-16T10:00:00', image_url: null },
+  { game_id: 'old', game_name: 'Viejo', platform: null, last_played: '2026-06-01T10:00:00', image_url: null },
+] };
+
+test('the latest games are offered before typing, and a press starts the timer where it was last played', async () => {
+  const requests = installApi({ 'GET /timers/history/7/grouped?limit=6': GROUPS, 'GET /games/?name=ce': [], 'POST /timers/start': { id: 1 } });
+  startTimerFlow();
+  await settle();
+  assert.match(text('#gamePickerResults .modal-result-name')[0], /^Hades <b>\s*Nintendo Switch · /);
+  await search('#gamePickerSearch', 'ce', 250);
+  assert.equal(document.querySelectorAll('[data-recent]').length, 0);
+  await search('#gamePickerSearch', '', 250);
+  document.querySelector('[data-recent="0"]').click(); // back once the field is empty
+  await settle();
+  assert.deepEqual(requests.at(-1).body, { user_id: 7, game_id: 'hades', platform: 'switch' });
+  assert.equal(document.querySelector('#gamePickerSearch'), null);
+});
+
+test('a latest game without a known platform still asks for it, and any other flow gets the game', async () => {
+  installApi({ 'GET /timers/history/7/grouped?limit=6': GROUPS, 'GET /timers/history/7/platforms/old': { has_history: true, platforms: [] } });
+  startTimerFlow();
+  await settle();
+  document.querySelector('[data-recent="1"]').click();
+  await settle();
+  assert.equal(document.querySelectorAll('[data-platform]').length, 2);
+  openGamePicker((id, name) => (picked = [id, name]));
+  await settle();
+  document.querySelector('[data-recent="0"]').click();
+  assert.deepEqual(picked, ['hades', 'Hades <b>']);
 });

@@ -130,6 +130,8 @@
   min-width: 0;
 }
 
+.modal-result-sub { display: block; margin-top: 2px; color: var(--text-muted); font-size: 0.8rem; }
+
 .modal-result-year {
   color: var(--text-muted);
   font-size: 0.85em;

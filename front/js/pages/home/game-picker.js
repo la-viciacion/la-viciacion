@@ -1,8 +1,10 @@
 // Game picker (own catalogue, or add one found in IGDB or RAWG) shared by two flows:
 //   "Nuevo timer": pick a game -> pick a platform -> start the timer
 //   "Sesión manual": pick a game -> fill the session form (see sessions.js)
+// Before anything is typed it offers the latest games of the player, which a timer starts with one press.
 // Each step is a modal; the picker hands the chosen game to `onPick(id, name)`.
 import { api, jsonRequest } from '../../lib/api.js';
+import { formatRelative } from '../../lib/format.js';
 import { html, mount } from '../../lib/html.js';
 import { platformList, platformName } from '../../lib/platforms.js';
 import { iconPlus } from '../../ui/icons.js';
@@ -41,11 +43,14 @@ function bindSearch(modal, inputId, search, delay = 250) {
       search(query, () => mine === searchCount, pending.signal);
     }, delay);
   });
-  input.focus();
+  return input;
 }
 
 // ── Step 1: choose a game from the user's catalogue ─────────
-export function openGamePicker(onPick) {
+const RECENT = 6;
+
+/** `onRecent(group)` is told when one of the latest games is pressed (a row of the grouped history); `onPick` by default. */
+export function openGamePicker(onPick, { onRecent = (group) => onPick(group.game_id, group.game_name), recentHint = 'Tus últimos juegos, o busca otro' } = {}) {
   const modal = openStep(html`
     ${modalHeader('Elegir juego')}
     <input type="text" id="gamePickerSearch" class="modal-search-input" placeholder="Buscar en tu catálogo..." autocomplete="off" />
@@ -54,11 +59,39 @@ export function openGamePicker(onPick) {
       <button class="btn-modal-secondary" id="modalAddGameBtn">${iconPlus()} ¿No está? Añadir nuevo juego</button>
     </div>`);
   modal.el.querySelector('#modalAddGameBtn').addEventListener('click', () => openAddGame(onPick));
-  bindSearch(modal, 'gamePickerSearch', (query, isLatest) => searchCatalogue(modal, query, onPick, isLatest));
+  const input = bindSearch(modal, 'gamePickerSearch', (query, isLatest) => (query || !recent.length
+    ? searchCatalogue(modal, query, onPick, isLatest)
+    : drawRecent(modal, recent, recentHint, onRecent)));
+  let recent = [];
+  // the keyboard of a phone would cover the latest games: there the field waits to be pressed
+  if (!globalThis.matchMedia?.('(pointer: coarse)').matches) input.focus();
+  api(`/timers/history/${userId}/grouped?limit=${RECENT}&offset=0&sessions_per_game=1`).then((page) => {
+    recent = page?.groups ?? [];
+    if (recent.length && modal.el.isConnected && !input.value.trim()) drawRecent(modal, recent, recentHint, onRecent);
+  }).catch(() => {}); // the search works without them
 }
 
-/** "Nuevo timer": pick a game, then its platform, then start. */
-export const startTimerFlow = () => openGamePicker(chooseTimerPlatform);
+function drawRecent(modal, recent, recentHint, onRecent) {
+  const results = modal.el.querySelector('#gamePickerResults');
+  mount(results, html`${hint(recentHint)}${recent.map((group, i) => html`
+    <button class="modal-result-row" data-recent="${i}">
+      ${thumb(group.image_url)}
+      <span class="modal-result-name">${group.game_name || group.game_id}
+        <span class="modal-result-sub">${group.platform ? `${platformName(group.platform)} · ` : ''}${formatRelative(group.last_played)}</span></span>
+    </button>`)}`);
+  results.onclick = (e) => {
+    const row = e.target.closest('[data-recent]');
+    if (!row) return;
+    closeAllModals();
+    onRecent(recent[Number(row.dataset.recent)]);
+  };
+}
+
+/** "Nuevo timer": pick a game, then its platform, then start. One of the latest games starts at once, where it was last played. */
+export const startTimerFlow = () => openGamePicker(chooseTimerPlatform, {
+  onRecent: (group) => (group.platform ? startTimer(group.game_id, group.platform) : chooseTimerPlatform(group.game_id, group.game_name)),
+  recentHint: 'Pulsa uno de tus últimos juegos para empezar ya, o busca otro',
+});
 
 async function searchCatalogue(modal, query, onPick, isLatest = () => true) {
   const results = modal.el.querySelector('#gamePickerResults');
@@ -95,7 +128,7 @@ export function openAddGame(onPick) {
     </div>`);
   const input = modal.el.querySelector('#addGameSearch');
   modal.el.querySelector('#manualGameBtn').addEventListener('click', () => openManualGame(onPick, input.value.trim()));
-  bindSearch(modal, 'addGameSearch', (query, isLatest, signal) => searchGames(modal, query, onPick, isLatest, signal), 300);
+  bindSearch(modal, 'addGameSearch', (query, isLatest, signal) => searchGames(modal, query, onPick, isLatest, signal), 300).focus();
 }
 
 // ── Step 1c: create a game neither source has ───────────────
@@ -297,7 +330,7 @@ function platformRow(id, badge) {
     </button>`;
 }
 
-function openPlatformStep(gameId, gameName, used, forceAll = false, hasHistory = used.length > 0) {
+export function openPlatformStep(gameId, gameName, used, forceAll = false, hasHistory = used.length > 0) {
   const showAll = forceAll || used.length === 0; // no known platform to offer as "same"
   let content;
 
