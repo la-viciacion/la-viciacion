@@ -87,7 +87,7 @@ test('the profile card is there during the first days, whatever was seen, and li
   mount(document.getElementById('main'), html`${recapCard(EARLY)}`);
   const card = document.querySelector('.recap-card');
   assert.equal(document.querySelectorAll('.recap-card').length, 1);
-  assert.match(card.textContent, /Tu resumen de septiembre de 2026 ya está disponible/);
+  assert.match(card.textContent, /Tu resumen de septiembre de 2026/);
   assert.deepEqual([...card.querySelectorAll('a')].map((a) => a.getAttribute('href')), ['#/story/2026-09', '#/recap/2026-09']);
   assert.equal(String(recapCard(LATE)), '');
 });

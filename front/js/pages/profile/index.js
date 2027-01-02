@@ -1,5 +1,5 @@
 // Profile page: a header (photo and name) and, below it, the layout of the admin panel: a side menu
-// (a collapsible bar on a phone) with three sections so nothing needs a long scroll. Resumen is the
+// (a row of tabs on a phone) with three sections so nothing needs a long scroll. Resumen is the
 // default: the stats of a season (the running one, another one or the total of all, chosen with the
 // pills), top games, achievements and, below them, the games of the selected season (see library.js).
 // Mis juegos is the whole library with filters and a random rating; it loads the first time it is opened.
@@ -107,9 +107,7 @@ function showTab(id) {
     button.classList.toggle('active', on);
     button.setAttribute('aria-selected', String(on));
     button.tabIndex = on ? 0 : -1;
-    if (on) main.querySelector('#pfNavCurrent').textContent = button.textContent;
   });
-  closeNav();
   main.querySelectorAll('.pf-panel').forEach((panel) => { panel.hidden = panel.id !== `pfPanel-${id}`; });
   if (id === 'ajustes') {
     showSettings ??= createSettings(main.querySelector('#pfPanel-ajustes'), { user, userPath, onLogout, onName: showName, onSaved: () => refreshCompleteness().catch(() => {}) });
@@ -141,11 +139,6 @@ function showName(name) {
   main.querySelector('#pfName').textContent = name;
   const navName = document.querySelector('.navbar-username');
   if (navName) navName.textContent = name;
-}
-
-function closeNav() {
-  main.querySelector('.adm-side').classList.remove('open');
-  main.querySelector('#pfSideToggle').setAttribute('aria-expanded', 'false');
 }
 
 function onTabKey(e) {
@@ -216,12 +209,7 @@ function draw(d) {
   mount(main, html`
     <div class="adm-shell pf-shell">
     <aside class="adm-side">
-      <button class="adm-side-toggle" type="button" id="pfSideToggle" aria-expanded="false" aria-controls="pfNav">
-        <span class="adm-side-burger" aria-hidden="true"></span>
-        <span class="adm-side-text"><strong id="pfNavCurrent"></strong></span>
-        <span class="adm-side-caret" aria-hidden="true"></span>
-      </button>
-      <nav class="adm-nav pf-tabs" id="pfNav" role="tablist" aria-orientation="vertical" aria-label="Secciones del perfil">
+      <nav class="adm-nav pf-tabs" role="tablist" aria-orientation="vertical" aria-label="Secciones del perfil">
         ${TABS.map(([id, label]) => html`<button class="adm-nav-item pf-tab" role="tab" type="button" id="pfTab-${id}" aria-controls="pfPanel-${id}" data-tab="${id}">${label}</button>`)}
       </nav>
     </aside>
@@ -239,10 +227,10 @@ function draw(d) {
           </div>
         </div>
       </div>
-      ${recapCard(new Date(), recapsOpen)}
       <div id="pfCompleteness">${profileCard(missing)}</div>
       <div class="pf-season" id="pfSeasons" role="group" aria-label="Temporada">${seasonPills(d)}</div>
       <section class="pf-stats" id="pfStats" aria-label="Estadísticas: ${seasonName(d)}">${statsView(d)}</section>
+      ${recapCard(new Date(), recapsOpen)}
       <div class="pf-cols">
         <div>
           ${sectionTitle(`Más jugados ${seasonSuffix(d)}`, 'pfTopTitle')}
@@ -270,10 +258,6 @@ function draw(d) {
     </div>
     </div>`);
 
-  main.querySelector('#pfSideToggle').addEventListener('click', (e) => {
-    const open = main.querySelector('.adm-side').classList.toggle('open');
-    e.currentTarget.setAttribute('aria-expanded', String(open));
-  });
   main.querySelector('.pf-tabs').addEventListener('click', (e) => {
     const button = e.target.closest('.pf-tab');
     if (button) showTab(button.dataset.tab);

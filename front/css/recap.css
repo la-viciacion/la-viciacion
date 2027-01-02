@@ -49,4 +49,11 @@
 .recap-invite-actions .pf-btn { text-decoration: none; }
 .recap-invite-close { background: none; border: 0; color: var(--text-secondary); font-size: 1.5rem; line-height: 1; cursor: pointer; padding: 4px 8px; }
 @keyframes recapDrop { from { opacity: 0; transform: translate(-50%, -12px); } to { opacity: 1; transform: translateX(-50%); } }
-.recap-card { margin-bottom: 12px; border-color: var(--border-accent); background: var(--gradient-card); }
+.recap-card { margin: 12px 0; border-color: var(--border-accent); background: var(--gradient-card); }
+.recap-card .pf-btn { text-decoration: none; }
+@media (max-width: 700px) {
+  .recap-card { padding: 10px 12px; }
+  .recap-card .pf-row { gap: 8px; }
+  .recap-card .pf-sub { display: none; }
+  .recap-card .pf-game-actions { display: grid; }
+}
