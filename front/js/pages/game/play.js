@@ -1,5 +1,5 @@
 // The ways to add time to a game from its own page: start a timer (on the platform of the last time with one press) or
-// add a session by hand. Nothing shows while a timer runs: the bar under the top bar has it, and the API would refuse both.
+// add a session by hand. Nothing shows while a timer runs: the API would refuse both.
 import { api } from '../../lib/api.js';
 import { html, mount } from '../../lib/html.js';
 import { ensurePlatforms, platformName } from '../../lib/platforms.js';

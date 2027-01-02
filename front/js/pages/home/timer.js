@@ -182,7 +182,9 @@ export async function startTimer(gameId, platform = null) {
       game_id: gameId,
       platform,
     }));
-    if (started) await onChange();
+    if (!started) return;
+    if (!document.getElementById('timerSection')) toast('Timer en marcha. Para detenerlo, ve a Inicio'); // the home has its card
+    await onChange();
   } catch (err) {
     console.error('Error starting timer:', err);
     toast(`Error al iniciar el timer: ${err.message}`, 'err');
