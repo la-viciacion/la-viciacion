@@ -51,7 +51,7 @@ En el móvil el menú ocupa toda la pantalla:
 
 ## El asistente
 
-En todas las pantallas hay un botón redondo, abajo a la derecha, que abre un chat donde preguntar sobre videojuegos, los datos del grupo y cómo funciona la app (si el administrador tiene la IA activada). Más en [Asistente](asistente.md).
+En **Buscar** también puedes preguntar al asistente, un chat que responde sobre videojuegos, los datos del grupo y cómo funciona la app (si el administrador tiene la IA activada). Más en [Asistente](asistente.md).
 
 ## El resumen
 
