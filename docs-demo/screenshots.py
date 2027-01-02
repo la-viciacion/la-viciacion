@@ -130,6 +130,8 @@ def shots(g, p, month):
         ("story-3", "bea", f"#/story/{month}", P, {"do": story_slide(2)}),
         ("story-5", "bea", f"#/story/{month}", P, {"do": story_slide(4)}),
         ("admin-home", *admin("")),
+        ("admin-phone", "dani", "#/admin", P, {}),
+        ("admin-users-phone", "dani", "#/admin/users", P, {}),
         ("admin-games", *admin("games")),
         ("admin-platforms", *admin("platforms")),
         ("admin-achievements", *admin("achievements")),
@@ -140,7 +142,7 @@ def shots(g, p, month):
         ("admin-channels", *admin("channels")),
         ("admin-ai", *admin("ai")),
         ("admin-announce", *admin("announce")),
-        ("admin-mail", "dani", "#/admin/channels", D, {"do": scroll_to(".adm-set-card:has-text('Correo')")}),
+        ("admin-mail", "dani", "#/admin/channels", D, {"do": scroll_to(".adm-set-card:has-text('recuperar contraseña')")}),
         ("admin-audit", *admin("audit")),
     ]
 
