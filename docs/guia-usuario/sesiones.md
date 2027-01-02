@@ -8,7 +8,7 @@ Una **sesión** es un rato jugando a un juego en una plataforma. Es lo único qu
 
 Es la forma habitual: pulsas al empezar y paras al terminar.
 
-1. En **Inicio**, pulsa **Nuevo timer**. Si ya has jugado antes, la tarjeta te ofrece primero **Seguir donde lo dejaste**: tu último juego, cuánto hace que lo jugaste y las horas que llevas, con un botón **Continuar** que arranca el timer con la misma plataforma de un toque. **Nuevo timer**, justo debajo de la tarjeta (junto a **Sesión manual**), sirve para empezar con otro juego.
+1. En **Inicio**, pulsa **Nuevo timer**. Si ya has jugado antes, la tarjeta te ofrece primero **Seguir donde lo dejaste**: tu último juego, cuánto hace que lo jugaste y las horas que llevas, con un botón **Continuar** que arranca el timer con la misma plataforma de un toque. **Nuevo timer**, justo debajo de la tarjeta (junto a **Sesión manual**), sirve para empezar con otro juego. En el móvil esa fila no está: para otro juego, pulsa **Jugar**, el botón central de abajo.
 2. Te salen tus **últimos juegos**, con la plataforma en la que jugaste por última vez: pulsa uno y el timer arranca ahí mismo, sin más pasos. Para otro juego (o para cambiar de plataforma), búscalo en el catálogo del grupo y elígelo.
 3. Si lo has buscado, elige la **plataforma**. Si ya lo habías jugado, la que usaste la última vez aparece la primera.
 4. El timer empieza a correr. Cuando termines, pulsa **Detener**; si te has equivocado y no quieres que cuente, **Cancelar**.
@@ -42,7 +42,7 @@ Si el juego que eliges es un **DLC o una expansión**, te lo dice antes de añad
 
 ## A mano, después de jugar
 
-Si no has usado el timer, pulsa **Sesión manual** en Inicio (justo debajo de la tarjeta del timer), o el mismo botón en la página de un juego. Elige el juego (tus últimos salen los primeros) y di **cuánto has jugado**: 30 min, 1 h, 1 h 30 min, 2 h o 3 h. Cuenta hasta ahora mismo o, si antes has puesto el **inicio**, desde él, y con **Añadir** queda guardada. Si prefieres, escribe tú las horas de **inicio** y **fin**; en ese caso, antes de guardar, la app te dice cuánto tiempo vas a añadir («Vas a añadir 1 h 30 min a …») y te pide confirmar.
+Si no has usado el timer, pulsa **Sesión manual** en Inicio (justo debajo de la tarjeta del timer; en el móvil, **Jugar**, abajo en el centro, y luego **Ya he jugado: sesión manual**), o el botón **Sesión manual** en la página de un juego. Elige el juego (tus últimos salen los primeros) y di **cuánto has jugado**: 30 min, 1 h, 1 h 30 min, 2 h o 3 h. Cuenta hasta ahora mismo o, si antes has puesto el **inicio**, desde él, y con **Añadir** queda guardada. Si prefieres, escribe tú las horas de **inicio** y **fin**; en ese caso, antes de guardar, la app te dice cuánto tiempo vas a añadir («Vas a añadir 1 h 30 min a …») y te pide confirmar.
 
 Si es la primera vez que juegas a ese juego esta temporada, el grupo recibe el aviso de **juego nuevo**, igual que con un timer. Si ya lo habías jugado, no se avisa.
 

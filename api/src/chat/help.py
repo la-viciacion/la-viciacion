@@ -35,11 +35,11 @@ TOPICS = (
         "sesiones", "Timers y sesiones", ("timer", "sesion", "sesiones", "cronometro", "registrar", "manual", "jugar", "olvidado", "editar", "borrar", "plataforma"),
         "sesiones.md",
         "Una sesión es un rato jugando a un juego en una plataforma: es lo único que registra el jugador, y de ellas se calculan las horas, "
-        "rankings, rachas y logros. Con timer: en Inicio, «Nuevo timer», elegir el juego del catálogo y la plataforma; al terminar, «Detener» "
+        "rankings, rachas y logros. Con timer: en Inicio, «Nuevo timer» (en el móvil, «Jugar», el botón central de abajo), elegir el juego del catálogo y la plataforma; al terminar, «Detener» "
         "(o «Cancelar» si no debe contar). Mientras corre, el grupo ve al jugador como «jugando ahora». Si se olvida, pasadas 4 horas (se puede "
         "cambiar en Perfil → Ajustes → Notificaciones) la app avisa una sola vez; un timer olvidado se cierra editando su hora de fin o "
         "pidiéndoselo a un administrador. Si el juego no está, «¿No está? Añadir nuevo juego» lo busca en IGDB y, si tampoco está, se puede "
-        "crear a mano con el nombre. Sesión manual («+ Sesión manual» en Inicio): fin posterior al inicio y no en el futuro, como máximo 24 horas, "
+        "crear a mano con el nombre. Sesión manual («Sesión manual» en Inicio; en el móvil, «Jugar» y «Ya he jugado: sesión manual»): fin posterior al inicio y no en el futuro, como máximo 24 horas, "
         "solo de la temporada en curso (o de la recién terminada, hasta el 5 de enero), sin solaparse con otra sesión propia y sin timer en marcha. Las sesiones propias de esta temporada "
         "se corrigen o borran en Perfil → Resumen → Juegos → Sesiones; si el juego es otro, se borra y se añade de nuevo (un administrador sí puede cambiarlo).",
     ),

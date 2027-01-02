@@ -320,7 +320,8 @@
 @media (max-width: 640px) {
   .timer-idle, .timer-active { flex-direction: column; align-items: stretch; text-align: center; }
   .btn-start-timer, .btn-stop-timer { justify-content: center; }
-  .home-actions .btn-action { flex: 1; padding: 0 8px; }
+  .home-actions { display: none; } /* the button in the middle of the bottom bar does both */
+  .timer-idle { margin-bottom: 20px; }
   .timer-actions { flex-direction: column-reverse; align-items: stretch; }
   .timer-resume-cover { align-self: center; }
   .timer-resume-actions { min-width: 0; }
