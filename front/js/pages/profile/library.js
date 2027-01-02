@@ -26,9 +26,10 @@ import { platformName } from '../../lib/platforms.js';
 import { SCORE_HINT, SCORE_MAX, SCORE_MIN, parseScore, saveScore } from '../../lib/score.js';
 import * as seasons from '../../lib/seasons.js';
 import { infoTip } from '../../ui/info-tip.js';
-import { iconCalendar, iconCircleCheck, iconClock, iconFlag, iconStar, iconUndo } from '../../ui/icons.js';
+import { iconCalendar, iconCircleCheck, iconClock, iconDots, iconFilter, iconFlag, iconStar, iconUndo } from '../../ui/icons.js';
 import { showValue } from '../../ui/library-value.js';
 import { scoreBadge } from '../../ui/score-badge.js';
+import { toast } from '../../ui/toast.js';
 import { initSessions, openSessionForm } from '../home/sessions.js';
 import { openRandomRating } from './random-rating.js';
 
@@ -76,9 +77,8 @@ function scoreForm(g) {
     </form>`;
 }
 
-// A row button: an icon plus its label. On a phone only the icon is shown (the label stays for screen readers and
-// as a tooltip); a button that asks to confirm shows its question again (css: [data-armed]), naming the action
-// because the icon alone does not say which of the buttons is asking.
+// A row button: an icon plus its label. On a phone they are folded behind the "..." of the row. A button that asks to
+// confirm names the action in its question.
 function act(action, id, icon, label, { primary = false, title = label, extra = '', confirm = '' } = {}) {
   return html`<button class="pf-btn ${primary ? 'primary' : ''}" data-action="${action}" data-id="${id}" data-label="${label}" data-confirm="${confirm}" title="${title}" aria-label="${title}" ${raw(extra)}>${icon()}<span class="pf-label">${label}</span></button>`;
 }
@@ -104,9 +104,9 @@ function armed(button, label) {
   return false;
 }
 
-const select = (key, label, options, value) => html`
+const select = (key, label, options, value, all = 'todas') => html`
   <select class="adm-input" data-filter="${key}" aria-label="${label}">
-    <option value="">${label}: todos</option>
+    <option value="">${label}: ${all}</option>
     ${options.map(([v, text]) => html`<option value="${v}" ${String(v) === String(value) ? 'selected' : ''}>${text}</option>`)}
   </select>`;
 
@@ -177,17 +177,15 @@ export function createLibrary(el, options) {
   let rating = null; // id of the entry whose rating is being edited
   let pricing = null; // id of the entry whose price is being edited
   let sessions = new Map(); // entry id -> its sessions, for the entries that are expanded
+  const unfolded = new Set(); // ids of the entries whose buttons are out (on a phone: css)
+  let filtersOut = false; // the filters are unfolded (on a phone)
   let list = el; // where the rows go: the whole element, or below the filters
 
   const path = (suffix = '') => `/users/${encodeURIComponent(username)}/library${suffix}`;
   const seasonQuery = () => (shown === seasons.ALL ? '' : `&season=${shown}`);
 
-  function flash(message, ok = false) {
-    const msg = list.querySelector('.pf-msg');
-    if (!msg) return;
-    msg.textContent = message;
-    msg.className = `pf-msg ${message ? (ok ? 'ok' : 'err') : ''}`;
-  }
+  // the row may be anywhere in a long list: a line above or below it would go unseen
+  const flash = (message, ok = false) => toast(message, ok ? 'ok' : 'err');
 
   function reset() {
     items = [];
@@ -197,6 +195,7 @@ export function createLibrary(el, options) {
     rating = null;
     pricing = null;
     sessions = new Map();
+    unfolded.clear();
   }
 
   // The first `count` entries (all of them for the full list), fetched page by page.
@@ -250,6 +249,11 @@ export function createLibrary(el, options) {
   const reload = () => load();
 
   // ── Filters (the full list) ───────────────────────────────
+  const filtersLabel = () => {
+    const on = ['season', 'state', 'rated', 'platform'].filter((key) => filters[key]).length;
+    return on ? `Filtros (${on})` : 'Filtros';
+  };
+
   function drawBar() {
     const years = [...new Set(items.map((g) => g.season))].sort((a, b) => b - a);
     const platforms = new Map(items.flatMap((g) => (entryPlatforms(g).length ? entryPlatforms(g) : [{ id: NO_PLATFORM, name: 'Sin plataforma' }])
@@ -257,8 +261,9 @@ export function createLibrary(el, options) {
     const pending = unratedGames(items).length;
     mount(el.querySelector('.pf-lib-bar'), html`
       <input class="adm-input" type="search" data-filter="q" value="${filters.q}" placeholder="Buscar juego" aria-label="Buscar juego" />
+      <button class="pf-btn pf-lib-filters" type="button" data-action="filters" aria-expanded="${String(filtersOut)}">${iconFilter()}<span>${filtersLabel()}</span></button>
       ${select('season', 'Temporada', years.map((y) => [y, y]), filters.season)}
-      ${select('state', 'Estado', STATES, filters.state)}${statesLegend()}
+      ${select('state', 'Estado', STATES, filters.state, 'todos')}${statesLegend()}
       ${select('rated', 'Nota', [['yes', 'Puntuados'], ['no', 'Sin puntuar']], filters.rated)}
       ${select('platform', 'Plataforma', [...platforms], filters.platform)}
       ${pending ? html`<button class="pf-btn primary pf-rate-random" type="button" data-action="random-rate">${iconStar()}<span>Puntuar al azar (${pending})</span></button>` : ''}`);
@@ -269,6 +274,7 @@ export function createLibrary(el, options) {
     if (!key) return;
     filters = { ...filters, [key]: e.target.value };
     visible = step;
+    el.querySelector('.pf-lib-filters span').textContent = filtersLabel();
     draw();
   }
 
@@ -321,7 +327,7 @@ export function createLibrary(el, options) {
 
   function row(g) {
     return html`
-      <div class="pf-game ${g.complete_blocked ? 'locked' : ''}" data-id="${g.id}">
+      <div class="pf-game ${g.complete_blocked ? 'locked' : ''} ${unfolded.has(g.id) ? 'unfolded' : ''}" data-id="${g.id}">
         ${thumb(g)}
         <div class="pf-row-main">
           <div class="pf-game-title"><strong><a class="game-link" href="${gameHref(g.game_id)}">${g.game_name}</a></strong> ${scoreBadge(g.score)} ${status(g)}</div>
@@ -335,6 +341,7 @@ export function createLibrary(el, options) {
           ${editing === g.id ? dateForm(g) : ''}
           ${rating === g.id ? scoreForm(g) : ''}
         </div>
+        <button class="pf-btn pf-game-more" type="button" data-action="unfold" data-id="${g.id}" aria-expanded="${String(unfolded.has(g.id))}" aria-label="Opciones de ${g.game_name}">${iconDots()}</button>
         <div class="pf-game-actions">${editing === g.id || rating === g.id ? '' : html`${actions(g)}${filterable && (g.platforms ?? []).length ? act('price', g.id, euroIcon, 'Precio', { extra: `aria-expanded="${pricing === g.id}"` }) : ''}`}</div>
         ${sessionList(g)}
         ${pricing === g.id ? priceForm(g) : ''}
@@ -350,8 +357,20 @@ export function createLibrary(el, options) {
         ${count}
         ${matching.length ? matching.slice(0, filterable ? visible : matching.length).map(row) : html`<div class="pf-empty">No hay juegos en esta selección.</div>`}
         ${remaining > 0 ? html`<button class="pf-btn" data-action="more">Mostrar más (${remaining})</button>` : ''}
-        <div class="pf-msg" role="status"></div>
       </div>`);
+  }
+
+  // Folding the buttons of a row also puts away what they opened under it.
+  function unfold(id, button) {
+    const out = !unfolded.has(id);
+    if (out) unfolded.add(id);
+    else unfolded.delete(id);
+    if (!out && (sessions.delete(id) || pricing === id)) {
+      if (pricing === id) pricing = null;
+      return draw();
+    }
+    button.setAttribute('aria-expanded', String(out));
+    button.closest('.pf-game').classList.toggle('unfolded', out);
   }
 
   async function loadMore() {
@@ -369,7 +388,6 @@ export function createLibrary(el, options) {
   // ── Actions ───────────────────────────────────────────────
   // `askRating`: a game just completed offers to rate it (the form opens on its row).
   async function setCompletion(id, body, doneMessage, askRating = false) {
-    flash('');
     try {
       await api(`${path(`/${id}/completion`)}`, jsonRequest('PATCH', body));
       editing = null;
@@ -402,7 +420,6 @@ export function createLibrary(el, options) {
   }
 
   async function setAbandoned(id, abandoned) {
-    flash('');
     const name = items.find((g) => g.id === id)?.game_name;
     try {
       await api(path(`/${id}/abandoned`), jsonRequest('PATCH', { abandoned }));
@@ -415,7 +432,6 @@ export function createLibrary(el, options) {
   }
 
   async function rate(id, score) {
-    flash('');
     const entry = items.find((g) => g.id === id);
     try {
       await saveScore(username, entry.game_id, score);
@@ -429,7 +445,6 @@ export function createLibrary(el, options) {
 
   // Save the prices of a game: only the boxes that changed are sent, an empty one takes its price off.
   async function savePrices(id, form) {
-    flash('');
     const entry = items.find((g) => g.id === id);
     const changes = [];
     for (const box of form.querySelectorAll('input[data-platform]')) {
@@ -470,6 +485,11 @@ export function createLibrary(el, options) {
     const id = Number(button.dataset.id);
 
     switch (button.dataset.action) {
+      case 'unfold':
+        return unfold(id, button);
+      case 'filters':
+        filtersOut = !filtersOut;
+        return button.setAttribute('aria-expanded', String(filtersOut));
       case 'more':
         button.disabled = true;
         return loadMore().catch((err) => { button.disabled = false; flash(err.message); });
