@@ -13,12 +13,14 @@ export function installDom(body = '', url) {
 }
 
 export function installStorage() {
-  const storage = new Map();
-  globalThis.localStorage = {
-    getItem: (key) => (storage.has(key) ? storage.get(key) : null),
-    setItem: (key, value) => storage.set(key, String(value)),
-    removeItem: (key) => storage.delete(key),
-  };
+  for (const name of ['localStorage', 'sessionStorage']) {
+    const storage = new Map();
+    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value: {
+      getItem: (key) => (storage.has(key) ? storage.get(key) : null),
+      setItem: (key, value) => storage.set(key, String(value)),
+      removeItem: (key) => storage.delete(key),
+    } });
+  }
 }
 
 export const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });

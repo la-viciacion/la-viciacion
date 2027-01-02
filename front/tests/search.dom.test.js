@@ -10,7 +10,7 @@ const calls = installApi({
   'GET /games/catalog?limit=8&sort=played&q=hades': { items: [{ id: 'hades', name: 'Hades', image_url: null, have: true }, { id: 'hades-ii', name: 'Hades II', image_url: null, have: false }] },
   'GET /games/catalog': { items: [] },
 });
-const { closeSearch, mountSearch } = await import('../js/ui/search.js');
+const { closeSearch, mountSearch, offerAssistant } = await import('../js/ui/search.js');
 
 mountSearch(document, { is_admin: false });
 afterEach(() => closeSearch());
@@ -90,4 +90,28 @@ test('"/" typed in a field does not open it', () => {
   key('/');
   assert.equal(document.querySelector('.search-panel'), null);
   field.remove();
+});
+
+test('the assistant is offered first when empty or for a question, and after what was found for a name', async () => {
+  const asked = [];
+  const enter = () => document.getElementById('searchInput').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  open();
+  assert.deepEqual(text('.search-group'), ['Ir a']);
+  offerAssistant({ ask: (q) => asked.push(q), talking: () => false }); // the chat is ready after the search was opened
+  assert.deepEqual(text('.search-group'), ['Asistente', 'Ir a']);
+  await type('hades');
+  assert.deepEqual(text('.search-group'), ['Juegos', 'Asistente']);
+  await type('quién juega más');
+  assert.deepEqual(text('.search-group'), ['Asistente']);
+  enter();
+  // a name still being looked for is not a question yet; once nothing is found, Enter asks it
+  open();
+  document.getElementById('searchInput').value = 'zzzz';
+  enter();
+  assert.deepEqual(asked, ['quién juega más']);
+  await type('zzzz');
+  assert.ok(document.querySelector('.search-empty'));
+  enter();
+  assert.deepEqual(asked, ['quién juega más', 'zzzz']);
+  offerAssistant(null);
 });

@@ -2,49 +2,49 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { installApi, installDom, installStorage, json, settle, text } from './dom.js';
 
-const window = installDom('', 'http://localhost/');
+const window = installDom('<button id="search" data-search>Buscar</button>', 'http://localhost/');
 installStorage();
 globalThis.location = window.location;
 const { mountChat, unmountChat } = await import('../js/ui/chat.js');
+const { closeSearch, mountSearch } = await import('../js/ui/search.js');
+mountSearch(document, { id: 1, is_admin: false });
 
-afterEach(() => { unmountChat(); window.location.hash = ''; });
+afterEach(() => { closeSearch(); unmountChat(); window.location.hash = ''; });
 
 const q = (selector) => document.querySelector(selector);
+// the way in: the search, and its row of the assistant
+const openChat = () => { q('#search').click(); q('[data-ask]').click(); };
 const ask = async (text) => {
   q('.chat-input').value = text;
   q('.chat-form').requestSubmit();
   await settle();
 };
 
-test('without the chat on the API there is no button', async () => {
+test('without the chat on the API the search does not offer it', async () => {
   installApi({ 'GET /chat/status': { available: false } });
-  await mountChat();
+  await mountChat({ id: 1 });
   assert.equal(q('#chat-root'), null);
-});
-
-test('a player who hid the button does not get it', async () => {
-  installApi({ 'GET /chat/status': { available: true, bubble: false } });
-  await mountChat();
-  assert.equal(q('#chat-root'), null);
+  q('#search').click();
+  assert.equal(q('[data-ask]'), null);
 });
 
 test('a failing status request leaves the page alone', async () => {
   installApi({ 'GET /chat/status': () => json({ detail: 'x' }, 500) });
-  await mountChat();
+  await mountChat({ id: 1 });
   assert.equal(q('#chat-root'), null);
 });
 
-test('the button opens the panel with the suggestions and Escape closes it', async () => {
+test('the search opens the panel with the suggestions and Escape closes it', async () => {
   installApi({ 'GET /chat/status': { available: true } });
-  await mountChat();
-  assert.ok(q('.chat-fab'));
+  await mountChat({ id: 1 });
   assert.ok(q('.chat-panel').hidden);
-  q('.chat-fab').click();
+  openChat();
+  assert.equal(q('.search-panel'), null);
   assert.equal(q('.chat-panel').hidden, false);
   assert.ok(q('.chat-chip'));
   document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
   assert.ok(q('.chat-panel').hidden);
-  assert.equal(q('.chat-fab').hidden, false);
+  assert.equal(document.activeElement, q('#search'));
 });
 
 test('a question goes to the API with the history and the answer is shown, escaped', async () => {
@@ -52,8 +52,8 @@ test('a question goes to the API with the history and the answer is shown, escap
     'GET /chat/status': { available: true },
     'POST /chat': ({ body }) => ({ answer: body.history.length ? 'Segunda' : '**Ana** va <b>primera</b>', in_scope: true }),
   });
-  await mountChat();
-  q('.chat-fab').click();
+  await mountChat({ id: 1 });
+  openChat();
   await ask('¿Quién gana?');
   assert.equal(q('.chat-me').textContent, '¿Quién gana?');
   assert.equal(q('.chat-bot strong').textContent, 'Ana');
@@ -70,10 +70,10 @@ test('a failed question shows the error and is not sent again as history', async
     'GET /chat/status': { available: true },
     'POST /chat': () => (fail ? json({ detail: 'El asistente no ha podido responder' }, 502) : { answer: 'Ya', in_scope: true }),
   });
-  await mountChat();
-  q('.chat-fab').click();
+  await mountChat({ id: 1 });
+  openChat();
   await ask('hola');
-  assert.equal(q('.chat-error').textContent, 'El asistente no ha podido responder');
+  assert.match(q('.chat-error').textContent, /^El asistente no ha podido responder/);
   fail = false;
   await ask('otra vez');
   assert.deepEqual(calls.filter((c) => c.method === 'POST')[1].body.history, []);
@@ -81,8 +81,8 @@ test('a failed question shows the error and is not sent again as history', async
 
 test('three suggestions are offered, and a new conversation offers others', async () => {
   installApi({ 'GET /chat/status': { available: true }, 'POST /chat': { answer: 'ok', in_scope: true } });
-  await mountChat();
-  q('.chat-fab').click();
+  await mountChat({ id: 1 });
+  openChat();
   const first = text('.chat-chip');
   assert.equal(first.length, 3);
   assert.equal(new Set(first).size, 3);
@@ -102,8 +102,8 @@ test('three suggestions are offered, and a new conversation offers others', asyn
 
 test('a suggestion asks it, and the new conversation button empties the chat', async () => {
   installApi({ 'GET /chat/status': { available: true }, 'POST /chat': { answer: 'ok', in_scope: true } });
-  await mountChat();
-  q('.chat-fab').click();
+  await mountChat({ id: 1 });
+  openChat();
   q('.chat-chip').click();
   await settle();
   assert.equal(document.querySelectorAll('.chat-msg').length, 2);
@@ -112,23 +112,72 @@ test('a suggestion asks it, and the new conversation button empties the chat', a
   assert.ok(q('.chat-chip'));
 });
 
-test('it hides on the story and comes back, and logging out removes it', async () => {
-  installApi({ 'GET /chat/status': { available: true } });
-  await mountChat();
+test('the story closes it, and logging out takes it away with its conversation', async () => {
+  installApi({ 'GET /chat/status': { available: true }, 'POST /chat': { answer: 'ok', in_scope: true } });
+  await mountChat({ id: 1 });
+  openChat();
+  await ask('hola');
   window.location.hash = '#/story';
   window.dispatchEvent(new window.HashChangeEvent('hashchange'));
-  assert.equal(q('#chat-root').hidden, true);
-  window.location.hash = '';
-  window.dispatchEvent(new window.HashChangeEvent('hashchange'));
-  assert.equal(q('#chat-root').hidden, false);
+  assert.ok(q('.chat-panel').hidden);
   unmountChat();
   assert.equal(q('#chat-root'), null);
+  assert.equal(sessionStorage.getItem('lv-chat'), null);
+  q('#search').click();
+  assert.equal(q('[data-ask]'), null);
 });
 
-test('when the admin has switched the chat off the question says so and the button goes when it is closed', async () => {
+test('what is typed in the search is asked at once', async () => {
+  const calls = installApi({ 'GET /chat/status': { available: true }, 'POST /chat': { answer: 'Ana', in_scope: true } });
+  await mountChat({ id: 1 });
+  q('#search').click();
+  q('#searchInput').value = '¿quién va primero?';
+  q('#searchInput').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  await settle();
+  assert.equal(q('.search-panel'), null);
+  assert.deepEqual(calls.find((c) => c.method === 'POST').body, { message: '¿quién va primero?', history: [] });
+  assert.equal(q('.chat-bot').textContent, 'Ana');
+});
+
+test('a question that failed is asked again with Reintentar, once in the conversation', async () => {
+  let fail = true;
+  const calls = installApi({
+    'GET /chat/status': { available: true },
+    'POST /chat': () => (fail ? json({ detail: 'Ha tardado demasiado' }, 504) : { answer: 'Ya', in_scope: true }),
+  });
+  await mountChat({ id: 1 });
+  openChat();
+  await ask('hola');
+  fail = false;
+  q('[data-retry]').click();
+  await settle();
+  assert.deepEqual(text('.chat-msg'), ['hola', 'Ya']);
+  assert.deepEqual(calls.filter((c) => c.method === 'POST').map((c) => c.body), [{ message: 'hola', history: [] }, { message: 'hola', history: [] }]);
+});
+
+test('a reload keeps the conversation, for the same player only', async () => {
+  installApi({ 'GET /chat/status': { available: true }, 'POST /chat': { answer: 'ok', in_scope: true } });
+  await mountChat({ id: 1 });
+  openChat();
+  await ask('hola');
+  const kept = sessionStorage.getItem('lv-chat');
+  unmountChat();
+  sessionStorage.setItem('lv-chat', kept); // what the tab has after a reload
+  await mountChat({ id: 1 });
+  q('#search').click();
+  assert.match(q('[data-ask]').textContent, /Seguir la conversación/);
+  q('[data-ask]').click();
+  assert.deepEqual(text('.chat-msg'), ['hola', 'ok']);
+  unmountChat();
+  sessionStorage.setItem('lv-chat', kept);
+  await mountChat({ id: 2 });
+  assert.equal(document.querySelectorAll('.chat-msg').length, 0);
+});
+
+test('when the admin has switched the chat off the question says so, with nothing to retry, and the assistant goes when it is closed', async () => {
   installApi({ 'GET /chat/status': { available: true }, 'POST /chat': () => json({ detail: 'El chat no está disponible ahora mismo' }, 503) });
-  await mountChat();
-  q('.chat-fab').click();
+  await mountChat({ id: 1 });
+  openChat();
   await ask('hola');
   assert.equal(q('.chat-error').textContent, 'El chat no está disponible ahora mismo');
   assert.ok(q('#chat-root'));
@@ -148,9 +197,9 @@ const root = () => document.getElementById('chat-root');
 test('on a phone the open panel takes the position and the height of the visual viewport and follows the keyboard', async () => {
   const viewport = fakeViewport(800);
   installApi({ 'GET /chat/status': { available: true }, 'POST /chat': { answer: 'ok', in_scope: true } });
-  await mountChat();
+  await mountChat({ id: 1 });
   assert.equal(root().style.getPropertyValue('--chat-height'), ''); // closed: nothing to follow
-  q('.chat-fab').click();
+  openChat();
   assert.equal(root().style.getPropertyValue('--chat-height'), '800px');
   assert.equal(root().style.getPropertyValue('--chat-top'), '0px');
   assert.ok(document.body.classList.contains('chat-open'));
@@ -170,8 +219,8 @@ test('on a phone the open panel takes the position and the height of the visual 
 test('closing the panel stops following the viewport and lets the page scroll again', async () => {
   const viewport = fakeViewport(700);
   installApi({ 'GET /chat/status': { available: true } });
-  await mountChat();
-  q('.chat-fab').click();
+  await mountChat({ id: 1 });
+  openChat();
   q('[data-close]').click();
   assert.equal(root().style.getPropertyValue('--chat-height'), '');
   assert.equal(document.body.classList.contains('chat-open'), false);
@@ -183,8 +232,8 @@ test('closing the panel stops following the viewport and lets the page scroll ag
 test('a browser without a visual viewport still opens and closes the chat', async () => {
   delete window.visualViewport;
   installApi({ 'GET /chat/status': { available: true } });
-  await mountChat();
-  q('.chat-fab').click();
+  await mountChat({ id: 1 });
+  openChat();
   assert.equal(q('.chat-panel').hidden, false);
   assert.equal(root().style.getPropertyValue('--chat-height'), '');
   q('[data-close]').click();
@@ -194,8 +243,8 @@ test('a browser without a visual viewport still opens and closes the chat', asyn
 test('logging out while it is open leaves the page scrollable', async () => {
   fakeViewport(700);
   installApi({ 'GET /chat/status': { available: true } });
-  await mountChat();
-  q('.chat-fab').click();
+  await mountChat({ id: 1 });
+  openChat();
   unmountChat();
   assert.equal(document.body.classList.contains('chat-open'), false);
 });
@@ -205,8 +254,8 @@ test('the answer is drawn with its italics, bold, code and lists, and its markup
     'GET /chat/status': { available: true },
     'POST /chat': { answer: 'Tienes *Zelda* y **GTA** (`id`).\n1. Uno\n2. Dos\n- <b>x</b>\n# Título', in_scope: true },
   });
-  await mountChat();
-  q('.chat-fab').click();
+  await mountChat({ id: 1 });
+  openChat();
   await ask('hola');
   const bot = q('.chat-bot');
   assert.equal(bot.querySelector('em').textContent, 'Zelda');
@@ -227,8 +276,8 @@ test('the three dots of the typing indicator sit on the same line whatever the r
   style.textContent = readFileSync(new URL('../css/chat.css', import.meta.url), 'utf8');
   document.head.append(style);
   installApi({ 'GET /chat/status': { available: true }, 'POST /chat': () => new Promise(() => {}) });
-  await mountChat();
-  q('.chat-fab').click();
+  await mountChat({ id: 1 });
+  openChat();
   q('.chat-chip').click(); // the answer never arrives: the indicator stays
   await settle();
   const dots = [...document.querySelectorAll('.chat-typing span')];

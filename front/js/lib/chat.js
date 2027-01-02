@@ -97,6 +97,36 @@ export function toRequest(turns, text) {
   };
 }
 
+// The conversation survives a reload in the session storage of the tab: it is the player's own, goes with the tab or the
+// session, and the API still stores nothing of it.
+export const CONVERSATION_KEY = 'lv-chat';
+const KEPT_TURNS = 40;
+const ROLES = ['user', 'assistant', 'error'];
+const INTERRUPTED = 'La pregunta se quedó a medias al recargar la página';
+
+export const packConversation = (userId, turns) => JSON.stringify({ user: userId, turns: turns.slice(-KEPT_TURNS) });
+
+/** The turns kept for this user, or none (another user's, or a storage that holds anything else). A question the reload
+ * caught without its answer is a failed one, so it can be asked again. */
+export function unpackConversation(raw, userId) {
+  let kept;
+  try {
+    kept = JSON.parse(raw);
+  } catch {
+    return [];
+  }
+  if (!kept || kept.user !== userId || !Array.isArray(kept.turns)) return [];
+  const turns = kept.turns
+    .filter((t) => ROLES.includes(t?.role) && typeof t.content === 'string')
+    .map((t) => ({ role: t.role, content: t.content, ...(t.failed ? { failed: true } : {}) }));
+  const last = turns.at(-1);
+  if (last?.role === 'user') {
+    last.failed = true;
+    turns.push({ role: 'error', content: INTERRUPTED });
+  }
+  return turns;
+}
+
 // What an answer may carry of Markdown: `code`, **bold**, *italic* inside a line, headings, bulleted and numbered lists.
 // Everything else (links, tables, HTML...) stays plain text, and none of it is ever turned into markup: ui/chat.js builds the
 // elements from these parts, so what the model writes cannot add a tag, an attribute or a link.

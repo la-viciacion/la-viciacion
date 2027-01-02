@@ -29,3 +29,8 @@ export function matchBy(query, items, keys, limit = 5) {
 
 export const matchPages = (query, pages, limit = 5) => matchBy(query, pages, ['label'], limit);
 export const matchPlayers = (query, players, limit = 5) => matchBy(query, players, ['name', 'username'], limit);
+
+const ASKS = /^(alguien|cual(es)?|cuando|cuant[oa]s?|como|donde|para que|por que|que|quien(es)?)\s+\S+\s+\S/;
+
+/** Whether what was typed reads as a question for the assistant and not as the name of something. */
+export const isQuestion = (query) => /[¿?]/.test(query) || ASKS.test(fold(query));
