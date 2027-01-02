@@ -27,6 +27,8 @@
 
 .pf-stat-value { font-size: 1.25rem; font-weight: 700; }
 
+.pf-stat-value small { font-size: 0.75rem; font-weight: 500; color: var(--text-secondary); white-space: nowrap; }
+
 .pf-stat-label { color: var(--text-secondary); font-size: 0.8rem; }
 
 .pf-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
@@ -42,9 +44,6 @@
   .pf-stats { grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .pf-stat { padding: 10px 9px; }
   .pf-stat .pf-info-head { gap: 4px; }
-  /* when one tile would be left alone in the last row, the first one (the hours) takes a row of its own */
-  .pf-stat:first-child:nth-last-child(3n + 1) { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
-  .pf-stat:first-child:nth-last-child(3n + 1) .pf-stat-value { font-size: 1.4rem; }
   /* the seasons in one line that scrolls, with only the year: the group already says what they are */
   #pfSeasons, #plSeasons { flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; }
   .pf-season-badge { flex: none; }
