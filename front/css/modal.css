@@ -148,7 +148,6 @@
   font-weight: 600;
 }
 
-.modal-footer .btn-modal-secondary + .btn-modal-secondary { margin-top: 8px; }
 .modal-footer {
   padding: 4px 20px 20px;
 }
