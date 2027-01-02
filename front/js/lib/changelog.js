@@ -30,6 +30,7 @@ export const CHANGELOG = [
       ['better', 'En la sesión manual escribes cuántos minutos has jugado, los que sean, y ves al momento de qué hora a qué hora van.'],
       ['better', 'En el móvil, la tarjeta para seguir con tu último juego ocupa casi la mitad, así que tus sesiones se ven antes.'],
       ['better', 'En la lista de sesiones del móvil ya no está la flecha junto al botón de jugar, que llevaba a pulsarlo sin querer: toca el juego para ver sus sesiones.'],
+      ['better', 'Si usas el chat con tu propia cuenta de IA, ahora se abre desde Buscar, sin botón flotante: escribe ahí tu pregunta. Las respuestas llevan enlaces a lo que nombran, la conversación aguanta al recargar y una pregunta que falla se puede reintentar.'],
     ],
   },
   {
