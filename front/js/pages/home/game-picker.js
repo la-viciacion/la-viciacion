@@ -7,7 +7,7 @@ import { api, jsonRequest } from '../../lib/api.js';
 import { formatRelative } from '../../lib/format.js';
 import { html, mount } from '../../lib/html.js';
 import { platformList, platformName } from '../../lib/platforms.js';
-import { iconPencil, iconPlus } from '../../ui/icons.js';
+import { iconPlus } from '../../ui/icons.js';
 import { closeAllModals, modalHeader, openModal } from '../../ui/modal.js';
 import { startTimer } from './timer.js';
 
@@ -49,18 +49,15 @@ function bindSearch(modal, inputId, search, delay = 250) {
 // ── Step 1: choose a game from the user's catalogue ─────────
 const RECENT = 6;
 
-/** `onRecent(group)` is told when one of the latest games is pressed (a row of the grouped history); `onPick` by default. `onManual` adds the way to
- * a session by hand, for who opens the picker where there is no button of its own. */
-export function openGamePicker(onPick, { onRecent = (group) => onPick(group.game_id, group.game_name), recentHint = 'Tus últimos juegos, o busca otro', onManual = null } = {}) {
+/** `onRecent(group)` is told when one of the latest games is pressed (a row of the grouped history); `onPick` by default. */
+export function openGamePicker(onPick, { onRecent = (group) => onPick(group.game_id, group.game_name), recentHint = 'Tus últimos juegos, o busca otro', title = 'Elegir juego' } = {}) {
   const modal = openStep(html`
-    ${modalHeader('Elegir juego')}
+    ${modalHeader(title)}
     <input type="text" id="gamePickerSearch" class="modal-search-input" placeholder="Buscar en tu catálogo..." autocomplete="off" />
     <div class="modal-results-list" id="gamePickerResults">${hint('Escribe para buscar un juego')}</div>
     <div class="modal-footer">
       <button class="btn-modal-secondary" id="modalAddGameBtn">${iconPlus()} ¿No está? Añadir nuevo juego</button>
-      ${onManual ? html`<button class="btn-modal-secondary" id="modalManualBtn">${iconPencil(16)} Ya he jugado: sesión manual</button>` : ''}
     </div>`);
-  modal.el.querySelector('#modalManualBtn')?.addEventListener('click', () => onManual());
   modal.el.querySelector('#modalAddGameBtn').addEventListener('click', () => openAddGame(onPick));
   const input = bindSearch(modal, 'gamePickerSearch', (query, isLatest) => (query || !recent.length
     ? searchCatalogue(modal, query, onPick, isLatest)
@@ -91,9 +88,9 @@ function drawRecent(modal, recent, recentHint, onRecent) {
 }
 
 /** "Nuevo timer": pick a game, then its platform, then start. One of the latest games starts at once, where it was last played. */
-export const startTimerFlow = ({ onManual = null } = {}) => openGamePicker(chooseTimerPlatform, {
-  onManual,
+export const startTimerFlow = () => openGamePicker(chooseTimerPlatform, {
   onRecent: (group) => (group.platform ? startTimer(group.game_id, group.platform) : chooseTimerPlatform(group.game_id, group.game_name)),
+  title: 'Nuevo timer',
   recentHint: 'Pulsa uno de tus últimos juegos para empezar ya, o busca otro',
 });
 

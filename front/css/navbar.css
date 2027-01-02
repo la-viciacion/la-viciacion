@@ -212,5 +212,22 @@
   .bottom-play:active .bottom-play-ico { transform: scale(0.94); }
   .bottom-play.playing { color: var(--accent-teal); }
   .bottom-play.playing .bottom-play-ico { background: #0e2424; color: var(--accent-teal); box-shadow: inset 0 0 0 2px var(--accent-teal); }
+  /* its two options, over it, and a veil over the page (the bar is later in the document, so it stays above) */
+  .play-menu {
+    position: fixed; z-index: 100; inset: 0; display: flex; align-items: flex-end; justify-content: center; gap: 10px;
+    padding: 0 12px calc(96px + env(safe-area-inset-bottom)); background: rgba(5, 5, 12, 0.72); animation: play-veil 0.15s ease;
+  }
+  .play-bubble {
+    display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 5px 16px 5px 6px; border: 1px solid var(--border-accent); border-radius: var(--radius-pill);
+    background: #16202c; color: var(--text-primary); font: inherit; font-size: 0.92rem; font-weight: 700; white-space: nowrap; cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); animation: play-bubble 0.18s ease-out;
+  }
+  .play-bubble-ico { flex: none; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--gradient-brand); color: #0a0a14; }
+  .play-bubble-ico svg { width: 17px; height: 17px; }
+  .play-bubble:active { border-color: var(--accent-teal); }
+  .play-bubble:focus-visible { outline: 2px solid var(--accent-teal); outline-offset: 2px; }
+  @keyframes play-veil { from { opacity: 0; } }
+  @keyframes play-bubble { from { opacity: 0; transform: translateY(24px) scale(0.85); } }
+  @media (prefers-reduced-motion: reduce) { .play-menu, .play-bubble { animation: none; } }
   .home-main { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
 }

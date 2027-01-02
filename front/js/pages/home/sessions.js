@@ -25,7 +25,7 @@ export function initSessions(options) {
 
 /** "+ Sesión manual": pick the game, then fill the form. */
 export function openManualSession() {
-  openGamePicker((id, name) => openSessionForm({ game: { id, name } }));
+  openGamePicker((id, name) => openSessionForm({ game: { id, name } }), { title: 'Sesión manual' });
 }
 
 /** What is wrong with these times (message), or null. Mirrors the API rules. */
