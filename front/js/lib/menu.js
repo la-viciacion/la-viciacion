@@ -82,3 +82,9 @@ export function activeItem(hash) {
   if (!hash || hash === '#' || hash === '#/') return 'home';
   return PAGES.find(([prefix]) => hash === prefix || hash.startsWith(`${prefix}/`))?.[1] ?? null;
 }
+
+/** The pages of the group, which a phone shows as tabs over each of them (the bottom bar only leads to the first one);
+ * nothing for any other address, the page of a player included. */
+export const groupTabs = (hash) => (sectionOf(activeItem(hash)) === 'group' && !hash.startsWith('#/player/')
+  ? SECTIONS.find((section) => section.id === 'group').items
+  : []);
