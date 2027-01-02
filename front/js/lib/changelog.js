@@ -22,6 +22,17 @@ export const KINDS = {
 
 export const CHANGELOG = [
   {
+    version: '2.54', date: '2027-01-02',
+    title: 'Un botón para jugar, siempre a mano',
+    items: [
+      ['new', 'Jugar, en el centro de la barra de abajo del móvil: desde cualquier página empiezas un timer o apuntas una sesión manual. Con un timer en marcha dice «Jugando» y te lleva a él.'],
+      ['better', 'Buscar pasa al final de la barra de abajo, y a tu perfil entras tocando tu foto, arriba.'],
+      ['better', 'En la sesión manual escribes cuántos minutos has jugado, los que sean, y ves al momento de qué hora a qué hora van.'],
+      ['better', 'En el móvil, la tarjeta para seguir con tu último juego ocupa casi la mitad, así que tus sesiones se ven antes.'],
+      ['better', 'En la lista de sesiones del móvil ya no está la flecha junto al botón de jugar, que llevaba a pulsarlo sin querer: toca el juego para ver sus sesiones.'],
+    ],
+  },
+  {
     version: '2.53', date: '2027-01-02',
     title: 'Una app más cómoda en el móvil',
     items: [
