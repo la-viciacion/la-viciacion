@@ -19,7 +19,7 @@
   .pf-info summary { padding: 12px; margin: -12px; } /* the "i" keeps its size: what grows is the area around it */
 
   /* nothing to read is smaller than 12px */
-  .pf-tag, .pf-chip, .score-badge, .pf-stat-label, .pl-fig-label, .hf-label, .ss-unit, .ch-chip, .cl-kind,
+  .pf-tag, .pf-chip, .score-badge, .pf-stat-label, .pl-fig-label, .hf-label, .ch-chip, .cl-kind,
   .adm-badge, .adm-tag, .adm-notif-app, .menu-section, .menu-version, .search-group, .bottom-tab { font-size: 0.75rem; }
 
   /* editing a session: save and cancel together, deleting on its own line under them */
