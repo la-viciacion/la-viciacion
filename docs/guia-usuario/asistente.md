@@ -4,6 +4,8 @@ Si el administrador tiene la IA activada, el asistente está en **Buscar** (la p
 
 - Solo habla de videojuegos y de los datos de La Viciación; de otras cosas no te responderá.
 - También sabe **cómo funciona la app** (temporadas, rachas, sesiones, notificaciones, quién ve qué…), qué logros te faltan (sin contarte de qué van los que aún no tienes) y cuántas preguntas te quedan en el chat.
+- Debajo de una respuesta salen **accesos** a los jugadores y juegos que nombra y a la página de donde salen los datos: tócalos para ir allí.
+- Si no sabes qué preguntar, te propone tres preguntas **según la página en la que estés**: en la de un juego, sobre ese juego; en Temporada, sobre los rankings.
 - La conversación se queda en tu navegador mientras tengas la pestaña abierta, aunque recargues: desde Buscar puedes **Seguir la conversación**. Se borra al cerrar la pestaña o la sesión, y **Nueva** empieza otra. La app no la guarda en el servidor.
 - Si una pregunta falla, **Reintentar** la vuelve a hacer sin que la escribas otra vez.
 - Ve lo mismo que ves tú en el grupo (nunca la biblioteca ni los datos privados de otra persona).
