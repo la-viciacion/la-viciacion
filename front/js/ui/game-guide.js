@@ -5,6 +5,7 @@ import { api, jsonRequest } from '../lib/api.js';
 import { parseAnswer } from '../lib/chat.js';
 import { LEVELS, MAX_QUESTION, MODES, conversationOf, guideStatus, toGuideRequest } from '../lib/guide.js';
 import { html, mount } from '../lib/html.js';
+import { iconSend } from './icons.js';
 import { modalHeader, openModal } from './modal.js';
 
 function part(p) {
@@ -81,7 +82,7 @@ export async function showGuide(el, game, { dialog = false } = {}) {
           </div>
           <form class="chat-form gd-form" autocomplete="off">
             <textarea class="chat-input" rows="1" maxlength="${MAX_QUESTION}" placeholder="¿Dónde te has quedado?" aria-label="Tu pregunta" ${busy ? 'disabled' : ''}></textarea>
-            <button type="submit" class="chat-send" aria-label="Enviar" ${busy ? 'disabled' : ''}>➤</button>
+            <button type="submit" class="chat-send" aria-label="Enviar" ${busy ? 'disabled' : ''}>${iconSend()}</button>
           </form>
           ${chat.turns.length ? html`<button type="button" class="pf-btn gd-reset" data-reset>Conversación nueva</button>` : ''}` : html`
           <div class="gd-intro">

@@ -6,7 +6,6 @@ import { iconBell, iconBulb, iconChevron, iconGamepad, iconLock, iconPerson, ico
 import { initAbout } from './about.js';
 import { initAccount, initSecurity } from './account.js';
 import { initAi } from './ai.js';
-import { initChatBubble } from './chat-bubble.js';
 import { initData } from './data.js';
 import { initGameIds } from './game-ids.js';
 import { initNotifications } from './notifications.js';
@@ -24,7 +23,7 @@ export const SCREENS = [
   { id: 'sobre-mi', title: 'Sobre mí', hint: 'Ciudad y fecha de nacimiento', icon: iconPerson },
   { id: 'ids', title: 'IDs de juego', hint: 'Nintendo, Xbox, PlayStation, Steam y Discord', icon: iconGamepad },
   { id: 'avisos', title: 'Notificaciones', hint: 'Qué avisos recibes y por dónde', icon: iconBell },
-  { id: 'ia', title: 'Mi IA', tag: 'beta', hint: 'Tus claves, el botón del chat y tu gasto', icon: iconBulb },
+  { id: 'ia', title: 'Mi IA', tag: 'beta', hint: 'Tus claves y tu gasto', icon: iconBulb },
   { id: 'seguridad', title: 'Seguridad', hint: 'Contraseña y cerrar sesión', icon: iconLock },
 ];
 
@@ -54,11 +53,7 @@ export function createSettings(el, { user, userPath, onLogout, onName, onSaved }
     'sobre-mi': (panel) => parts(panel, (p) => initAbout(p, { path, onSaved }), ...(SHOW_PLAYING_OPTION ? [(p) => initPreferences(p, { path })] : [])),
     ids: (panel) => parts(panel, (p) => initGameIds(p, { path })),
     avisos: (panel) => parts(panel, (p) => initNotifications(p, { path }), initPush),
-    ia: (panel) => parts(panel, (p) => {
-      const chatBubble = document.createElement('div');
-      initChatBubble(chatBubble, { path }).catch(() => {});
-      return initAi(p, { username: user.username, chatBubble });
-    }),
+    ia: (panel) => parts(panel, (p) => initAi(p, { username: user.username })),
     seguridad: (panel) => parts(panel, (p) => initSecurity(p, { userPath, onLogout })),
   };
 

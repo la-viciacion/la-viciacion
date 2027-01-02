@@ -162,8 +162,9 @@ TOPICS = (
     Topic(
         "chat", "Este asistente (el chat)", ("chat", "asistente", "bot", "preguntar", "conversacion", "limite"),
         "descubrir.md",
-        "El botón redondo de abajo a la derecha abre este asistente, que responde solo sobre videojuegos y los datos del grupo. Ve lo mismo que ve el jugador "
-        "que pregunta, no guarda las conversaciones (al recargar o cerrar sesión se empieza de cero; el botón ↺ también empieza una nueva) y propone tres "
+        "Este asistente se abre desde Buscar (la pestaña central en el móvil, la lupa en el ordenador): se escribe la pregunta ahí o se pulsa "
+        "«Preguntar al asistente». Responde solo sobre videojuegos y los datos del grupo. Ve lo mismo que ve el jugador que pregunta, no guarda las "
+        "conversaciones en el servidor (se quedan en la pestaña del navegador hasta cerrarla o cerrar sesión; «Nueva» empieza otra) y propone tres "
         "preguntas al azar al empezar. Hay límites de preguntas por minuto, hora y día para cada jugador y para todo el grupo, que ajusta el administrador: "
         "la herramienta de límites dice cuáles son y cuántas preguntas quedan.",
     ),

@@ -1,16 +1,15 @@
-// The floating chat: a round button at the bottom right that opens a panel (a full-screen sheet on a phone).
+// The assistant: a panel at the bottom right (a full-screen sheet on a phone) that is opened from the search (ui/search.js).
 //
-// It lives outside #app, so changing page does not close it nor lose the conversation; it goes away with the
-// session (unmountChat). The conversation is kept in memory only: the API stores nothing of it.
+// It lives outside #app, so changing page does not close it nor lose the conversation; it goes away with the session
+// (unmountChat). The conversation is kept in the tab (lib/chat.js), so a reload keeps it: the API stores nothing of it.
 import { api, jsonRequest } from '../lib/api.js';
-import { MAX_QUESTION, parseAnswer, pickSuggestions, toRequest } from '../lib/chat.js';
-import { DRAG_THRESHOLD, FAB_MARGIN, FAB_SIZE, parseFabPosition, snapFab } from '../lib/chat-fab.js';
+import { CONVERSATION_KEY, MAX_QUESTION, packConversation, parseAnswer, pickSuggestions, toRequest, unpackConversation } from '../lib/chat.js';
 import { closeOnBack } from '../lib/close-on-back.js';
 import { html, mount } from '../lib/html.js';
-import { iconClose } from './icons.js';
+import { iconClose, iconPlus, iconSend, iconUndo } from './icons.js';
+import { offerAssistant } from './search.js';
 
 const ID = 'chat-root';
-const ICON_CHAT = html`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><circle cx="9" cy="10" r="0.6" fill="currentColor"/><circle cx="13" cy="10" r="0.6" fill="currentColor"/><circle cx="17" cy="10" r="0.6" fill="currentColor"/></svg>`;
 
 let turns = []; // { role: 'user' | 'assistant' | 'error', content, failed? }
 let suggestions = pickSuggestions(); // the questions offered while the conversation is empty: others each time one starts
@@ -19,7 +18,9 @@ let busy = false;
 let abort = null;
 let cleanup = null;
 let unfollowViewport = null;
-let switchedOff = false; // the API said the chat is off (503): the button goes when the panel is closed
+let switchedOff = false; // the API said the chat is off (503): the assistant goes when the panel is closed
+
+let userId = null; // whose conversation it is
 
 const root = () => document.getElementById(ID);
 
@@ -39,9 +40,19 @@ function answerMarkup(text) {
   });
 }
 
-function bubble(turn) {
+// the storage may be blocked: the conversation is only not kept then
+function stored(action) {
+  try {
+    return action();
+  } catch {
+    return null;
+  }
+}
+
+// a question that failed can be asked again with a press, unless the chat itself is off
+function bubble(turn, i) {
   if (turn.role === 'user') return html`<div class="chat-msg chat-me">${turn.content}</div>`;
-  if (turn.role === 'error') return html`<div class="chat-msg chat-error" role="alert">${turn.content}</div>`;
+  if (turn.role === 'error') return html`<div class="chat-msg chat-error" role="alert">${turn.content}${i === turns.length - 1 && !switchedOff ? html`<button type="button" class="chat-retry" data-retry>${iconUndo()} Reintentar</button>` : ''}</div>`;
   return html`<div class="chat-msg chat-bot">${answerMarkup(turn.content)}</div>`;
 }
 
@@ -61,7 +72,7 @@ function panel() {
       <header class="chat-head">
         <strong>Asistente</strong>
         <span class="chat-head-actions">
-          <button type="button" class="chat-icon-btn" data-reset aria-label="Empezar una conversación nueva" title="Conversación nueva" ${turns.length ? '' : 'hidden'}>↺</button>
+          <button type="button" class="chat-new" data-reset aria-label="Empezar una conversación nueva" ${turns.length ? '' : 'hidden'}>${iconPlus()} Nueva</button>
           <button type="button" class="chat-icon-btn" data-close aria-label="Cerrar el chat">${iconClose()}</button>
         </span>
       </header>
@@ -71,7 +82,7 @@ function panel() {
       </div>
       <form class="chat-form" autocomplete="off">
         <textarea class="chat-input" rows="1" maxlength="${MAX_QUESTION}" placeholder="Pregunta algo…" aria-label="Tu pregunta" ${busy ? 'disabled' : ''}></textarea>
-        <button type="submit" class="chat-send" aria-label="Enviar" ${busy ? 'disabled' : ''}>➤</button>
+        <button type="submit" class="chat-send" aria-label="Enviar" ${busy ? 'disabled' : ''}>${iconSend()}</button>
       </form>
     </section>`;
 }
@@ -80,15 +91,16 @@ function render() {
   const el = root();
   if (!el) return;
   const draft = el.querySelector('.chat-input')?.value ?? '';
-  mount(el, html`
-    <button type="button" class="chat-fab" data-toggle aria-label="${open ? 'Cerrar el chat' : 'Abrir el chat'}" aria-expanded="${open}" ${open ? 'hidden' : ''}>${ICON_CHAT}</button>
-    ${panel()}`);
+  mount(el, html`${panel()}`);
+  stored(() => sessionStorage.setItem(CONVERSATION_KEY, packConversation(userId, turns)));
   const input = el.querySelector('.chat-input');
   input.value = draft;
   const log = el.querySelector('.chat-log');
   log.scrollTop = log.scrollHeight;
-  if (open && !busy) input.focus();
+  if (open && !busy && !touch()) input.focus(); // on a phone the keyboard would cover the answer that has just arrived
 }
+
+const touch = () => Boolean(window.matchMedia?.('(pointer: coarse)').matches);
 
 async function send(text) {
   const question = text.trim();
@@ -160,7 +172,13 @@ function setOpen(value) {
   if (!open && switchedOff) return unmountChat();
   render();
   followViewport(open);
-  if (!open) root()?.querySelector('.chat-fab')?.focus();
+  if (!open) document.querySelectorAll('[data-search]').forEach((el) => el.focus({ preventScroll: true })); // back to where it was opened: only the one on screen takes it
+}
+
+/** Asks the last question again: the failed one and its error leave the conversation first. */
+function retry() {
+  const [question] = turns.splice(-2);
+  send(question.content);
 }
 
 function reset() {
@@ -175,10 +193,9 @@ function reset() {
 function onClick(e) {
   const target = e.target.closest('button');
   if (!target) return;
-  if (swallowClick && target.matches('[data-toggle]')) return;
-  if (target.matches('[data-toggle]')) setOpen(true);
-  else if (target.matches('[data-close]')) setOpen(false);
+  if (target.matches('[data-close]')) setOpen(false);
   else if (target.matches('[data-reset]')) reset();
+  else if (target.matches('[data-retry]')) retry();
   else if (target.matches('[data-suggestion]')) send(target.dataset.suggestion);
 }
 
@@ -205,71 +222,20 @@ function onInput(e) {
   e.target.style.height = `${Math.min(e.target.scrollHeight, 120)}px`;
 }
 
-// Dragging the button: it follows the finger and, on release, sticks to the nearest side edge at that height. The
-// position is a per-device convenience kept in localStorage (it may be unavailable: the default spot is used then).
-const FAB_KEY = 'lv-chat-fab';
-let drag = null; // { id, dx, dy, startX, startY, moved }
-let swallowClick = false; // the click that ends a drag must not open the chat
-
-function placeFab(position) {
-  const el = root();
-  if (!el || !position) return;
-  el.dataset.side = position.side;
-  el.style.setProperty('--fab-bottom', `${position.bottom}px`);
+// The story player is full screen: the panel does not stay over it
+function onNavigate() {
+  if (open && location.hash.startsWith('#/story')) setOpen(false);
 }
 
-function onPointerDown(e) {
-  const fab = e.target.closest('.chat-fab');
-  if (!fab || (e.pointerType === 'mouse' && e.button !== 0)) return;
-  const rect = fab.getBoundingClientRect();
-  drag = { id: e.pointerId, dx: e.clientX - rect.left, dy: e.clientY - rect.top, startX: e.clientX, startY: e.clientY, moved: false };
-  fab.setPointerCapture?.(e.pointerId);
+/** Opens the assistant, asking `question` at once when there is one. */
+function openChat(question = '') {
+  setOpen(true);
+  if (question) send(question);
 }
 
-function onPointerMove(e) {
-  const fab = root()?.querySelector('.chat-fab');
-  if (!drag || e.pointerId !== drag.id || !fab) return;
-  if (!drag.moved) {
-    if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < DRAG_THRESHOLD) return;
-    drag.moved = true;
-    fab.classList.add('dragging');
-  }
-  const top = Math.min(Math.max(e.clientY - drag.dy, FAB_MARGIN), window.innerHeight - FAB_SIZE - FAB_MARGIN);
-  const left = Math.min(Math.max(e.clientX - drag.dx, 0), window.innerWidth - FAB_SIZE);
-  Object.assign(fab.style, { left: `${left}px`, top: `${top}px`, right: 'auto', bottom: 'auto' });
-}
-
-function onPointerEnd(e) {
-  const fab = root()?.querySelector('.chat-fab');
-  if (!drag || e.pointerId !== drag.id) return;
-  const { moved } = drag;
-  drag = null;
-  if (!fab) return;
-  fab.classList.remove('dragging');
-  if (!moved) return;
-  swallowClick = true;
-  setTimeout(() => { swallowClick = false; }, 0);
-  const rect = fab.getBoundingClientRect();
-  fab.removeAttribute('style');
-  root().style.removeProperty('--fab-bottom');
-  const minBottom = parseFloat(getComputedStyle(fab).bottom); // the lowest the CSS lets it rest (bar and safe area included)
-  placeFab(snapFab({ left: rect.left, top: rect.top, width: window.innerWidth, height: window.innerHeight, minBottom }));
-  try {
-    localStorage.setItem(FAB_KEY, JSON.stringify({ side: root().dataset.side, bottom: parseFloat(root().style.getPropertyValue('--fab-bottom')) }));
-  } catch { /* the position is only not remembered */ }
-}
-
-// The story player is full screen: the button would sit on top of it
-const hiddenHere = () => location.hash.startsWith('#/story');
-
-function syncVisibility() {
-  const el = root();
-  if (el) el.hidden = hiddenHere();
-}
-
-/** Puts the button on the page if the API says the chat can answer and the player has not hidden it (once per session;
- * calling it again does nothing). */
-export async function mountChat() {
+/** Offers the assistant in the search if the API says it can answer (once per session; calling it again does nothing).
+ * `user` is who is logged in: the conversation kept in the tab is only theirs. */
+export async function mountChat(user) {
   if (root()) return;
   let status;
   try {
@@ -277,46 +243,43 @@ export async function mountChat() {
   } catch {
     return; // optional: a failure here must never show on any page
   }
-  if (!status?.available || status.bubble === false || root()) return; // bubble: the player chose to hide the button
+  if (!status?.available || root()) return;
   const el = document.createElement('div');
   el.id = ID;
   document.body.append(el);
-  document.body.classList.add('has-chat'); // the pages leave room for the button at the end of their content
-  try {
-    placeFab(parseFabPosition(localStorage.getItem(FAB_KEY)));
-  } catch { /* default spot */ }
+  userId = user?.id ?? null;
+  turns = stored(() => unpackConversation(sessionStorage.getItem(CONVERSATION_KEY), userId)) ?? [];
   render();
   const onEscape = (e) => { if (e.key === 'Escape' && open) setOpen(false); };
   el.addEventListener('click', onClick);
   el.addEventListener('submit', onSubmit);
   el.addEventListener('keydown', onKeydown);
   el.addEventListener('input', onInput);
-  el.addEventListener('pointerdown', onPointerDown);
-  el.addEventListener('pointermove', onPointerMove);
-  el.addEventListener('pointerup', onPointerEnd);
-  el.addEventListener('pointercancel', onPointerEnd);
   document.addEventListener('keydown', onEscape);
-  window.addEventListener('hashchange', syncVisibility);
+  window.addEventListener('hashchange', onNavigate);
   cleanup = () => {
     document.removeEventListener('keydown', onEscape);
-    window.removeEventListener('hashchange', syncVisibility);
+    window.removeEventListener('hashchange', onNavigate);
   };
-  syncVisibility();
+  offerAssistant({ ask: openChat, talking: () => turns.length > 0 });
 }
 
-/** Takes the button away and forgets the conversation (the session ended). */
+/** Takes the assistant away and forgets the conversation (the session ended, or the chat was switched off). */
 export function unmountChat() {
   abort?.abort();
+  abort = null;
+  offerAssistant(null);
   followViewport(false);
   cleanup?.();
   release?.();
   release = null;
-  document.body.classList.remove('has-chat');
   root()?.remove();
   turns = [];
+  stored(() => sessionStorage.removeItem(CONVERSATION_KEY));
   suggestions = pickSuggestions();
   open = false;
   busy = false;
   cleanup = null;
   switchedOff = false;
+  userId = null;
 }

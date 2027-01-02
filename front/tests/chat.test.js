@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MAX_QUESTION, MAX_TURNS, SUGGESTIONS, SUGGESTION_COUNT, parseAnswer, pickSuggestions, toRequest } from '../js/lib/chat.js';
+import { MAX_QUESTION, MAX_TURNS, SUGGESTIONS, SUGGESTION_COUNT, parseAnswer, pickSuggestions, toRequest, packConversation, unpackConversation } from '../js/lib/chat.js';
 
 const turn = (role, content, extra = {}) => ({ role, content, ...extra });
 
@@ -105,4 +105,18 @@ test('the choice follows the random numbers, so it can differ every time', () =>
 test('asking for more than there is, or for none, does not break', () => {
   assert.equal(pickSuggestions(1000).length, SUGGESTIONS.length);
   assert.deepEqual(pickSuggestions(0), []);
+});
+
+test('a kept conversation is only for its player, and anything else in the storage is none', () => {
+  const turns = [{ role: 'user', content: 'a' }, { role: 'assistant', content: 'b' }];
+  const raw = packConversation(1, turns);
+  assert.deepEqual(unpackConversation(raw, 1), turns);
+  assert.deepEqual(unpackConversation(raw, 2), []);
+  for (const other of [null, 'x', '{}', '{"user":1}', '{"user":1,"turns":[{"role":"system","content":"x"},null]}']) assert.deepEqual(unpackConversation(other, 1), []);
+});
+
+test('a question the reload caught without its answer comes back as a failed one', () => {
+  const back = unpackConversation(packConversation(1, [{ role: 'user', content: 'a' }]), 1);
+  assert.deepEqual(back[0], { role: 'user', content: 'a', failed: true });
+  assert.equal(back[1].role, 'error');
 });

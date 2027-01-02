@@ -46,3 +46,5 @@ export const iconCircleCheck = (size = 24) => svg(size, '<circle cx="12" cy="12"
 export const iconCircleCheckDone = (size = 24) => svg(size, '<circle cx="12" cy="12" r="10.5" fill="currentColor" stroke="none"/><polyline points="7.5 12.5 10.7 15.7 16.5 9" stroke="#0a0a14" stroke-width="2.4"/>', 'ck');
 export const iconInfo = () => svg(16, '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>');
 export const iconPlus = () => svg(16, '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>');
+export const iconChat = () => svg(18, '<path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>');
+export const iconSend = () => svg(18, '<line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>');

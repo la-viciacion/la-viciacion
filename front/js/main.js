@@ -151,7 +151,7 @@ async function route() {
   // optional, never block or break a page; one after the other, so only the first with something to say is shown
   inviteToRecap(user).catch(() => {}).then(() => inviteToPush()).catch(() => {}).then(() => inviteToProfile(user)).catch(() => {});
   celebrateBirthday(user).catch(() => {}); // the same
-  import('./ui/chat.js').then((chat) => chat.mountChat()).catch(() => {}); // the same: the button only appears if the API says the chat works
+  import('./ui/chat.js').then((chat) => chat.mountChat(user)).catch(() => {}); // the same: the search only offers it if the API says the chat works
 }
 
 setUnauthorizedHandler(() => {
