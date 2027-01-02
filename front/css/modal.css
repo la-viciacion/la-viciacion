@@ -22,11 +22,16 @@
   max-width: 480px;
   margin-top: 64px;
   max-height: calc(100vh - 96px);
+  max-height: calc(100dvh - 96px); /* without the bars of the browser of a phone */
   display: flex;
   flex-direction: column;
   overflow: hidden;
   animation: slideUp 0.25s ease;
 }
+
+/* A text or a form taller than the screen scrolls under the title; the buttons after it stay in sight */
+.modal-content > :is(.adm-body, form) { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.modal-content > :is(.modal-header, .adm-actions, .modal-footer) { flex: none; }
 
 .modal-header {
   display: flex;
