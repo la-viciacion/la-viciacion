@@ -1,6 +1,6 @@
 """The change of season, from the last evening of a year to the 6th of January (MariaDB required, see api_support.py):
 what a timer that crosses midnight earns, the rankings and the lost streaks around New Year, and the days in which the
-players can still correct the season that has just ended."""
+players can still correct the sessions of the season that has just ended."""
 import asyncio
 import datetime
 from datetime import timedelta
@@ -158,14 +158,15 @@ class GraceTests(NewYearTestCase):
         response = self.api("PATCH", f"/timers/{timer}/start", as_user="ana", json={"start_time": f"{OLD}-12-31T23:00:00"})
         self.assertEqual(response.status_code, 200, response.text)
 
-    def test_a_game_can_be_completed_dated_inside_its_season(self):
+    def test_its_games_can_no_longer_be_completed_nor_their_completion_changed(self):
+        done = self.library_entry(self.ana, "hades", datetime.date(OLD, 12, 1), completed=1, completed_date=datetime.date(OLD, 12, 20))
         self.travel(moment(NEW, 1, 2))
-        item = next(i for i in self.api("GET", "/users/ana/library", as_user="ana").json()["items"] if i["id"] == self.entry)
-        self.assertEqual((item["can_complete"], item["complete_blocked"], item["can_abandon"]), (True, None, False))
-        self.assertEqual(self.complete(completed_date=f"{NEW}-01-01").status_code, 400)
-        response = self.complete()
-        self.assertEqual((response.status_code, response.json()["completed_date"]), (200, f"{OLD}-12-31"), response.text)
-        # and it can still be put right: another date, or unmarked
-        self.assertEqual(self.complete(completed_date=f"{OLD}-12-31").status_code, 200)
-        self.assertEqual(self.api("PATCH", f"/users/ana/library/{self.entry}/completion", as_user="ana",
-                                  json={"completed": False}).status_code, 200)
+        items = {i["id"]: i for i in self.api("GET", "/users/ana/library", as_user="ana").json()["items"]}
+        for entry in (self.entry, done):
+            self.assertEqual((items[entry]["can_complete"], items[entry]["complete_blocked"], items[entry]["can_abandon"]),
+                             (False, "closed_season", False))
+        response = self.complete(completed_date=f"{OLD}-12-31")
+        self.assertEqual((response.status_code, response.json()["detail"]), (409, messages.COMPLETE_ONLY_CURRENT_SEASON))
+        for body in ({"completed": False}, {"completed": True, "completed_date": f"{OLD}-12-31"}):
+            response = self.api("PATCH", f"/users/ana/library/{done}/completion", as_user="ana", json=body)
+            self.assertEqual((response.status_code, response.json()["detail"]), (409, messages.COMPLETION_SEASON_CLOSED))

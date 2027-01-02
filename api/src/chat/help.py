@@ -47,7 +47,7 @@ TOPICS = (
         "completar_puntuar", "Completar, puntuar y abandonar juegos", ("completar", "completado", "terminar", "puntuar", "nota", "puntuacion", "valorar", "abandonar", "biblioteca"),
         "sesiones.md",
         "El círculo junto a un juego (en Inicio o en el perfil) lo marca como completado: se confirma en una ventana con un toque y se avisa al grupo. "
-        "Un juego se completa una vez por temporada y solo en la temporada en curso (la recién terminada, hasta el 5 de enero); después la fecha queda congelada. Justo después se ofrece "
+        "Un juego se completa una vez por temporada y solo en la temporada en curso; cuando termina el año, lo completado queda congelado. Justo después se ofrece "
         "puntuarlo. La nota va de 1 a 100, una por juego (da igual la plataforma o la temporada), se cambia cuando se quiera y las notas de los demás "
         "influyen un poco en las recomendaciones. «Abandonar» (Perfil → Resumen → Juegos) es una nota privada para uno mismo: es reversible, no se "
         "anuncia, no cambia los totales ni los logros y, si se vuelve a jugar, se reanuda solo.",
@@ -57,7 +57,7 @@ TOPICS = (
         "preguntas-frecuentes.md",
         "Una temporada es un año natural. El 1 de enero empieza una nueva: las cifras, los rankings y los logros de temporada vuelven a cero, "
         "mientras que el historial y las temporadas anteriores se conservan y se consultan con las pastillas de temporada (y «Total» para todo el "
-        "historial). La que acaba de terminar aún se puede corregir hasta el 5 de enero (sesiones y juegos completados). Las temporadas cerradas quedan congeladas: no se pueden añadir ni cambiar sesiones ni completar juegos en ellas (solo un "
+        "historial). La que acaba de terminar aún deja corregir sus sesiones hasta el 5 de enero, pero ya no completar juegos. Las temporadas cerradas quedan congeladas: no se pueden añadir ni cambiar sesiones ni completar juegos en ellas (solo un "
         "administrador).",
     ),
     Topic(
