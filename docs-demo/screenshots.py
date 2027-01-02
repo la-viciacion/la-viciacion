@@ -107,6 +107,7 @@ def shots(g, p, month):
         ("complete", "bea", "#/", D, {"do": several(click(".history-group:not(:has(.history-done)) .history-row"), click(".btn-complete:not(.done)"))}),
         ("activity", "bea", "#/activity", D, {}),
         ("season", "bea", "#/season", D, {}),
+        ("season-phone", "bea", "#/season", P, {}),
         ("season-fame", "bea", "#/season/fame", D, {}),
         ("changelog", "bea", "#/changelog", D, {}),
         ("library", "bea", "#/library", D, {}),
