@@ -43,7 +43,7 @@ const boardLine = (ranking, { placed, rest }, season, myId, selected) => {
       </span>
       ${listed ? html`
         <span class="ss-go-me">
-          <span class="ss-go-place">${mine < 0 ? 'Sin puesto' : html`Tú, ${mine + 1}.º`}</span>
+          <span class="ss-go-place ${mine < 0 ? 'none' : ''}">${mine < 0 ? 'Sin puesto' : html`Tú, ${mine + 1}.º`}</span>
           ${mine < 0 ? '' : html`<span class="ss-go-sub">${ranking.text(placed[mine])}</span>`}
         </span>` : ''}
       <span class="ss-go-chevron" aria-hidden="true">${iconChevron()}</span>
