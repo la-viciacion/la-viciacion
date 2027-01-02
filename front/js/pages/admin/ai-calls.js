@@ -5,19 +5,11 @@ import { api } from '../../lib/api.js';
 import { ALL, featureLabel, freeNote, googleNote, perCall, sourceLabel, statusLabel, tokens, unpricedNote } from '../../lib/ai-calls.js';
 import { money, monthChoices, monthLabel, share } from '../../lib/ai-usage.js';
 import { html, mount } from '../../lib/html.js';
-import { errorState, statTile } from './components.js';
+import { errorState, figuresTable, statTile } from './components.js';
 import { cardTitle } from '../../ui/info-tip.js';
 
 const cost = (value) => money(value, 'usd');
 const bar = (value, max) => html`<div class="adm-progress"><div style="width:${share(value, max)}%"></div></div>`;
-
-function table(headers, rows) {
-  return html`
-    <div class="adm-table-wrap"><table class="adm-table">
-      <thead><tr>${headers.map((h) => html`<th>${h}</th>`)}</tr></thead>
-      <tbody>${rows}</tbody>
-    </table></div>`;
-}
 
 // One breakdown: its name, calls, estimated cost and a bar of the share of the cost (or of the calls when nothing has a price)
 function breakdown(id, title, items, label = (name) => name, hint = '') {
@@ -27,9 +19,7 @@ function breakdown(id, title, items, label = (name) => name, hint = '') {
     <section class="adm-set-card adm-calls-${id}">
       ${hint ? cardTitle(title, hint) : html`<h3>${title}</h3>`}
       ${items.length
-        ? table(['', 'Llamadas', 'Coste', ''], items.map((i) => html`
-            <tr><td>${label(i.name)}</td><td>${i.calls}</td><td>${i.unpriced === i.calls && i.calls ? 'sin precio' : cost(i.cost)}</td>
-            <td style="width:30%">${bar(top ? i.cost : i.calls, top || topCalls)}</td></tr>`))
+        ? figuresTable(['', 'Llamadas', 'Coste', ''], items.map((i) => [label(i.name), i.calls, i.unpriced === i.calls && i.calls ? 'sin precio' : cost(i.cost), bar(top ? i.cost : i.calls, top || topCalls)]))
         : html`<div class="adm-sub">Sin llamadas.</div>`}
     </section>`;
 }
@@ -39,8 +29,7 @@ function players(items) {
     <section class="adm-set-card adm-calls-players">
       ${cardTitle('Gasto de la clave del grupo, por jugador', html`Solo lo que ha pagado el grupo. Lo que cada jugador paga con su propia clave no se detalla por nombre.`)}
       ${items.length
-        ? table(['Jugador', 'Llamadas', 'Coste', 'Tokens (entrada / salida)'], items.map((i) => html`
-            <tr><td>${i.name}</td><td>${i.calls}</td><td>${cost(i.cost)}</td><td>${tokens(i.input_tokens)} / ${tokens(i.output_tokens)}</td></tr>`))
+        ? figuresTable(['Jugador', 'Llamadas', 'Coste', 'Tokens (entrada / salida)'], items.map((i) => [i.name, i.calls, cost(i.cost), html`${tokens(i.input_tokens)} / ${tokens(i.output_tokens)}`]))
         : html`<div class="adm-sub">Todavía nadie ha usado la clave del grupo.</div>`}
     </section>`;
 }
@@ -68,16 +57,13 @@ function detail(data, month) {
       <section class="adm-set-card adm-calls-months">
         <h3>Por mes</h3>
         ${data.months.length
-          ? table(['Mes', 'Llamadas', 'Clave del grupo', 'Claves propias', ''], data.months.slice().reverse().map((m) => html`
-              <tr><td>${monthLabel(m.month)}</td><td>${m.calls}</td><td>${cost(m.group_cost)}</td><td>${cost(m.user_cost)}</td>
-              <td style="width:25%">${bar(m.cost, Math.max(...data.months.map((x) => x.cost)))}</td></tr>`))
+          ? figuresTable(['Mes', 'Llamadas', 'Clave del grupo', 'Claves propias', ''], data.months.slice().reverse().map((m) => [monthLabel(m.month), m.calls, cost(m.group_cost), cost(m.user_cost), bar(m.cost, Math.max(...data.months.map((x) => x.cost)))]))
           : html`<div class="adm-sub">Sin llamadas.</div>`}
       </section>` : html`
       <section class="adm-set-card adm-calls-days">
         <h3>Por día</h3>
         ${data.days.length
-          ? table(['Día', 'Llamadas', 'Coste', ''], data.days.map((d) => html`
-              <tr><td>${d.date}</td><td>${d.calls}</td><td>${cost(d.cost)}</td><td style="width:30%">${bar(d.cost, Math.max(...data.days.map((x) => x.cost)))}</td></tr>`))
+          ? figuresTable(['Día', 'Llamadas', 'Coste', ''], data.days.map((d) => [d.date, d.calls, cost(d.cost), bar(d.cost, Math.max(...data.days.map((x) => x.cost)))]))
           : html`<div class="adm-sub">Sin llamadas.</div>`}
       </section>`}
     ${players(data.group_paid_by_user)}
@@ -86,7 +72,7 @@ function detail(data, month) {
     ${breakdown('tools', 'Por tipo de pregunta', data.by_tools, (name) => name, 'Las herramientas que ha llamado cada pregunta: dicen de qué iba sin guardar lo que se preguntó. Una pregunta sin herramientas responde de memoria; «web_search» es la guía buscando en internet. De los avisos que escribe la IA sola, aquí sale cuál es (por ejemplo «completed_game»).')}
     <section class="adm-set-card adm-calls-status">
       <h3>Cómo han acabado</h3>
-      ${table(['Estado', 'Llamadas'], data.by_status.map((s) => html`<tr><td>${statusLabel(s.name)}</td><td>${s.calls}</td></tr>`))}
+      ${figuresTable(['Estado', 'Llamadas'], data.by_status.map((s) => [statusLabel(s.name), s.calls]))}
     </section>`;
 }
 

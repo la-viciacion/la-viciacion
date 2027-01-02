@@ -11,9 +11,9 @@ import { saveFile } from '../../lib/download.js';
 import { formatDateTime } from '../../lib/format.js';
 import { html, mount } from '../../lib/html.js';
 import { toast } from '../../ui/toast.js';
-import { errorState } from './components.js';
+import { badge, errorState } from './components.js';
 import { confirmDialog } from './dialogs.js';
-import { cardTitle } from '../../ui/info-tip.js';
+import { cardTitle, infoTip } from '../../ui/info-tip.js';
 import { searchable } from '../../ui/combobox.js';
 import { renderBudgets } from './ai-budgets.js';
 import { renderWallet } from './ai-wallet.js';
@@ -56,7 +56,6 @@ const keySource = (name, label) => html`
 const READ_ONLY = ['mail', 'backup']; // cards with nothing to save
 const AI_PROVIDERS = [['google', 'Google (Gemini)'], ['openai', 'OpenAI'], ['anthropic', 'Anthropic (Claude)'], ['openrouter', 'OpenRouter']];
 const providerName = (id) => AI_PROVIDERS.find(([known]) => known === id)?.[1] ?? id;
-const keyVariable = (id) => `${id.toUpperCase()}_AI_API_KEY`;
 
 const ANNUAL_MONTHS = [[12, 'Diciembre'], [1, 'Enero']];
 // the days the annual recap can go out on, by month (api/src/utils/settings.py ANNUAL_DAYS)
@@ -72,38 +71,51 @@ const WEEKDAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado
 let panel;
 let sections = []; // cards of the page on screen
 let loaded = {}; // values as the server has them
+let untouched = '{}'; // what there is to save of the page as it opened
 let aiUses = []; // where the AI writes: label, original prompt and whether it was changed
 let guideInfo = {}; // the guide: the model it uses, original instructions and whether they were changed
 let chatInfo = {}; // the chat: the provider and model it uses (and whether the model is its own), original instructions and whether they were changed
 let aiProviders = { providers: [], uses: {} }; // what the .env has (providers with a key, default models) and what each use runs on now
 let modelLists = new Map(); // provider -> the models it offers, asked live once per page load
 
-const check = (name, label, hint, tag = '') => html`
+// A switch. `hint` is one short line under it; what is longer goes in `more`, behind an "i" (out of the label: opening it must not switch anything)
+const check = (name, label, hint, { tag = '', more = '' } = {}) => {
+  const box = html`
   <label class="adm-check adm-set-check"><input type="checkbox" name="${name}" /> <span><strong>${label}${tag}</strong><span class="adm-sub">${hint}</span></span></label>`;
+  return more ? html`<div class="pf-info-head adm-set-line">${box}${infoTip(more, `Más información: ${label}`)}</div>` : box;
+};
+
+// Something that is not set up: what is missing in a few words, and how it is solved behind the "i"
+const missing = (short, more) => html`<div class="adm-warn adm-missing pf-info-head"><strong>${short}</strong>${infoTip(more, `Cómo se arregla: ${short}`)}</div>`;
+
+// A value of the server's .env: the panel only knows whether it is there
+const keyRow = (label, isSet, { optional = false } = {}) => html`
+  <div class="adm-key"><span>${label}</span>${isSet ? badge('Configurado', 'green') : optional ? badge('Opcional, sin configurar', 'gray') : badge('Falta', 'orange')}</div>`;
+
+const lateNote = (hours) => `Si el servidor está apagado a esa hora, se envía al volver siempre que no hayan pasado más de ${hours} horas.`;
 
 function lastRun(job) {
   if (!job) return 'Todavía no se ha enviado ninguno.';
-  return `Último envío: ${formatDateTime(job.last_run_at)}${job.last_status ? ` (${job.last_status})` : ''}.`;
+  return `Último envío: ${formatDateTime(job.last_run_at)}${job.last_status && !job.last_status.startsWith('ok') ? ` (${job.last_status})` : ''}.`;
 }
 
 function mailStatus(mail) {
-  if (!mail.configured) return `Sin configurar: faltan ${mail.missing.join(', ')} en el .env.`;
-  return `Configurado: envía como ${mail.from} por ${mail.host}:${mail.port} (${mail.security}); los enlaces apuntan a ${mail.public_url}.`;
+  if (!mail.configured) return missing('Sin configurar', `Faltan ${mail.missing.join(', ')} en el .env del servidor. Al ponerlos, reinicia la API.`);
+  return html`<div class="adm-sub">Configurado: envía como ${mail.from}.</div>`;
 }
 
-// What the chat still needs: a provider with a key in the server's .env, and a model (picked in the panel, or the .env's)
-function chatMissing(values, chat) {
-  return [
-    !chat.provider && AI_IDS.map(keyVariable).join(' o '),
-    chat.provider && !chat.model && `un modelo (${chat.provider.toUpperCase()}_AI_MODEL en el .env, o elígelo aquí)`,
-  ].filter(Boolean);
-}
+// What a use of the AI still needs: a provider with a key in the server's .env, and a model (picked in the panel, or the .env's)
+const whatIsMissing = (ai) => (!ai.provider ? 'la clave de un proveedor' : !ai.model ? 'el modelo' : null);
+
+const howToFix = (ai) => (!ai.provider
+  ? html`Define <code>OPENAI_AI_API_KEY</code>, <code>GOOGLE_AI_API_KEY</code>, <code>ANTHROPIC_AI_API_KEY</code> u <code>OPENROUTER_AI_API_KEY</code> en el .env del servidor y reinicia la API.`
+  : html`${providerName(ai.provider)} tiene clave, pero falta un modelo (<code>${ai.provider.toUpperCase()}_AI_MODEL</code> en el .env, o elígelo aquí): la aplicación no tiene ninguno por defecto.`);
 
 /** Whether the players get the chat button now, and if not why (what is saved, not what is typed). */
 function chatState(values, chat) {
   const reasons = [
     !values['chat.enabled'] && 'el chat está apagado',
-    chatMissing(values, chat).length && `falta ${chatMissing(values, chat).join(', ')}`,
+    whatIsMissing(chat) && `falta ${whatIsMissing(chat)}`,
   ].filter(Boolean);
   return reasons.length ? `No disponible: ${reasons.join('; ')}.` : 'Disponible: los jugadores ven el botón del chat.';
 }
@@ -112,7 +124,7 @@ function chatState(values, chat) {
 function guideState(values, guide) {
   const reasons = [
     !values['guide.enabled'] && 'la guía está apagada',
-    chatMissing(values, guide).length && `falta ${chatMissing(values, guide).join(', ')}`,
+    whatIsMissing(guide) && `falta ${whatIsMissing(guide)}`,
   ].filter(Boolean);
   return reasons.length ? `No disponible: ${reasons.join('; ')}.` : 'Disponible: los jugadores ven la guía en la página de cada juego.';
 }
@@ -124,7 +136,7 @@ const customizedTag = (use) => (use.customized ? html`<span class="adm-tag">Pers
 function aiUse(use, fragments) {
   return html`
     <div class="adm-ai-use ${use.parent ? 'adm-ai-fragment' : ''}">
-      ${check(use.switch, use.label, use.help, customizedTag(use))}
+      ${check(use.switch, use.label, use.help, { tag: customizedTag(use) })}
       <details class="adm-details adm-ai-prompt">
         <summary class="adm-btn sm">Instrucciones</summary>
         <div>
@@ -137,12 +149,6 @@ function aiUse(use, fragments) {
 }
 
 const telegramReady = (values) => values['telegram.token'].is_set && values['telegram.group_id'].is_set;
-
-/** What the notices' AI still needs. */
-const aiMissing = (aiModel) => [
-  !aiModel.provider && AI_IDS.map(keyVariable).join(' o '),
-  aiModel.provider && !aiModel.model && `un modelo (${aiModel.provider.toUpperCase()}_AI_MODEL en el .env, o elígelo aquí)`,
-].filter(Boolean);
 
 /** A model that cannot work with its provider, and why (the API says; for example an OpenRouter name without its vendor). */
 const problemNote = (use) => (use?.problem ? html`<div class="adm-warn">${use.problem}. Cámbialo en el .env del servidor (y reinicia la API) o elige otro aquí.</div>` : '');
@@ -177,15 +183,15 @@ const defaultModelOf = (providerId, use) => {
 };
 
 function view(values, jobs, pushDevices, mail, aiUses, aiModel, chat, guide = {}) {
-  const state = (key) => (values[key].is_set ? 'Configurado' : 'Sin configurar');
+  const isSet = (key) => values[key].is_set;
   const noKey = !readyProviders().length;
   const vapid = values['push.vapid_private'];
   const cards = {
     notifications: html`
       <section class="adm-set-card">
         <h3>Notificaciones</h3>
-        ${check('notifications.enabled', 'Notificaciones activadas', 'Apagado, no se envía nada al grupo ni mensajes privados a los usuarios (resumen semanal, avisos de timer olvidado…).')}
-        ${check('notifications.admin_alerts', 'Avisos a administradores', 'Errores y ejecuciones lentas, por mensaje privado a los admins con ID de Telegram. Funciona aunque las notificaciones generales estén apagadas.')}
+        ${check('notifications.enabled', 'Notificaciones activadas', 'Apagado, no se envía nada: ni al grupo ni en privado.')}
+        ${check('notifications.admin_alerts', 'Avisos a administradores', 'Errores y ejecuciones lentas, en privado a los administradores.', { more: 'Por Telegram, a los administradores con ID de Telegram. Funciona aunque las notificaciones generales estén apagadas.' })}
       </section>`,
 
     inbox: html`
@@ -194,64 +200,63 @@ function view(values, jobs, pushDevices, mail, aiUses, aiModel, chat, guide = {}
         <label>Días que se guardan
           <input class="adm-input" type="number" name="inbox.retention_days" min="1" max="365" step="1" required />
         </label>
-        <div class="adm-sub">Pasado ese tiempo se borran solos, cada madrugada.${jobs.inbox_purge ? ` Última limpieza: ${formatDateTime(jobs.inbox_purge.last_run_at)}.` : ''}</div>
+        <div class="adm-sub">Después se borran solos.${jobs.inbox_purge ? ` Última limpieza: ${formatDateTime(jobs.inbox_purge.last_run_at)}.` : ''}</div>
       </section>`,
 
     weekly: html`
       <section class="adm-set-card">
-        <h3>Resumen semanal</h3>
-        ${check('weekly.enabled', 'Enviar el resumen semanal', 'Mensaje privado a cada usuario activo con ID de Telegram. Necesita las notificaciones activadas.')}
+        ${cardTitle('Resumen semanal', html`Mensaje privado a cada usuario activo con ID de Telegram. Necesita las notificaciones activadas. ${lateNote(6)}`)}
+        ${check('weekly.enabled', 'Enviar el resumen semanal', 'Un mensaje privado a cada jugador.')}
         <div class="adm-set-row">
           <label>Día
             <select class="adm-input" name="weekly.weekday">${WEEKDAYS.map((d, i) => html`<option value="${i}">${d}</option>`)}</select>
           </label>
           <label>Hora <input class="adm-input" type="time" name="weekly.time" required /></label>
         </div>
-        <div class="adm-sub">Si el servidor está apagado a esa hora, se envía al volver siempre que no hayan pasado más de 6 horas. ${lastRun(jobs.weekly_summary)}</div>
+        <div class="adm-sub">${lastRun(jobs.weekly_summary)}</div>
       </section>`,
 
     challenges: html`
       <section class="adm-set-card">
-        <h3>Retos</h3>
-        ${check('challenges.private_notices', 'Avisos privados de retos', 'Lo que afecta a cada jugador, por mensaje privado (Telegram o app, según elija cada uno en su perfil): que le han retado a un duelo, que le han rechazado uno, cómo se ha contestado una propuesta suya y cómo han terminado sus retos. Los retos personales y los duelos nunca se avisan al grupo.')}
-        ${check('challenges.result_notice', 'Avisar al grupo de cómo ha terminado un reto de grupo', 'Un solo mensaje por reto, al día siguiente de su final: cuántos cumplieron su parte, si se llegó al total y quién ganó si era una competición.')}
-        ${check('challenges.start_notice', 'Avisar al grupo de que empieza un reto de grupo', 'Un mensaje el día que empieza un reto que se lanzó antes (con las personas apuntadas, si es voluntario). Un reto lanzado el mismo día en que empieza ya lo dijo al lanzarse. Sale a la hora de los resultados.')}
-        ${check('challenges.reminders', 'Permitir los recordatorios de retos', 'Un mensaje privado cuando a un reto le quedan 2 días, a quien no lo ha cumplido. Cada jugador lo tiene desactivado hasta que lo activa en su perfil; apagado aquí, no se envía a nadie.')}
+        ${cardTitle('Retos', html`Necesitan las notificaciones activadas. ${lateNote(3)}`)}
+        ${check('challenges.private_notices', 'Avisos privados de retos', 'Duelos, propuestas y resultados que afectan a cada jugador.', { more: 'Por Telegram o en la app, según elija cada uno en su perfil: que le han retado a un duelo, que le han rechazado uno, cómo se ha contestado una propuesta suya y cómo han terminado sus retos. Los retos personales y los duelos nunca se avisan al grupo.' })}
+        ${check('challenges.result_notice', 'Avisar al grupo de cómo ha terminado un reto de grupo', 'Un mensaje por reto, al día siguiente de su final.', { more: 'Dice cuántos cumplieron su parte, si se llegó al total y quién ganó si era una competición.' })}
+        ${check('challenges.start_notice', 'Avisar al grupo de que empieza un reto de grupo', 'Solo si se lanzó antes de ese día.', { more: 'Con las personas apuntadas, si es voluntario. Un reto lanzado el mismo día en que empieza ya lo dijo al lanzarse. Sale a la hora de los resultados.' })}
+        ${check('challenges.reminders', 'Permitir los recordatorios de retos', 'Cuando quedan 2 días, a quien no lo ha cumplido.', { more: 'En privado, y solo a quien lo active en su perfil (de entrada está apagado). Apagado aquí, no se envía a nadie.' })}
         <div class="adm-set-row">
           <label>Hora de los resultados <input class="adm-input" type="time" name="challenges.results_time" required /></label>
           <label>Hora de los recordatorios <input class="adm-input" type="time" name="challenges.reminders_time" required /></label>
         </div>
-        <div class="adm-sub">Necesitan las notificaciones activadas. Si el servidor está apagado a esa hora, se envían al volver siempre que no hayan pasado más de 3 horas. Resultados: ${lastRun(jobs.challenge_results)} Recordatorios: ${lastRun(jobs.challenge_reminders)}</div>
+        <div class="adm-sub">Resultados: ${lastRun(jobs.challenge_results)} Recordatorios: ${lastRun(jobs.challenge_reminders)}</div>
       </section>`,
 
     wishlist: html`
       <section class="adm-set-card">
-        <h3>Juegos deseados que salen</h3>
+        ${cardTitle('Juegos deseados que salen', html`<p>La víspera y el mismo día se envían cada día, y el semanal cada domingo con los juegos que salen en los 7 días siguientes. Necesita las notificaciones activadas.</p><p>Mejor después de las 09:00, cuando se actualizan las fechas de salida. Si el servidor está apagado a esa hora, se envía al volver siempre que no hayan pasado más de 3 horas (la víspera y el mismo día) o 6 (el semanal).</p>`)}
         <label>Aviso al grupo
           <select class="adm-input" name="wishlist.group_notice">${WISHLIST_NOTICES.map(([value, label]) => html`<option value="${value}">${label}</option>`)}</select>
         </label>
-        <div class="adm-sub">Solo uno a la vez. Necesita las notificaciones activadas. La víspera y el mismo día se envían cada día, y el semanal cada domingo con los juegos que salen en los 7 días siguientes.</div>
         <label>Hora <input class="adm-input" type="time" name="wishlist.time" required /></label>
-        <div class="adm-sub">Mejor después de las 09:00, cuando se actualizan las fechas de salida. Si el servidor está apagado a esa hora, se envía al volver siempre que no hayan pasado más de 3 horas (la víspera y el mismo día) o 6 (el semanal). ${lastRun(jobs[WISHLIST_JOBS[values['wishlist.group_notice']]])}</div>
+        <div class="adm-sub">${lastRun(jobs[WISHLIST_JOBS[values['wishlist.group_notice']]])}</div>
       </section>`,
 
     monthly: html`
       <section class="adm-set-card">
-        <h3>Resumen mensual</h3>
-        ${check('monthly.enabled', 'Enviar el resumen del mes', 'Avisa de que el resumen del mes que acaba de terminar ya está disponible: un solo aviso, al grupo de Telegram y a las notificaciones de la app, con el enlace a la historia. Necesita las notificaciones activadas. Apagado hasta que lo actives: pruébalo antes con «Probar resumen».')}
+        ${cardTitle('Resumen mensual', html`<p>Un solo aviso, al grupo de Telegram y a las notificaciones de la app, con el enlace a la historia del mes que acaba de terminar. Necesita las notificaciones activadas. Pruébalo antes con «Probar resumen».</p><p>Se puede enviar entre el 1 y el 5, los días en que la app también lo ofrece a quien no tiene las notificaciones. ${lateNote(12)}</p>`)}
+        ${check('monthly.enabled', 'Enviar el resumen del mes', 'Avisa de que el del mes anterior ya se puede ver.')}
         <div class="adm-set-row">
           <label>Día del mes
             <select class="adm-input" name="monthly.day">${[1, 2, 3, 4, 5].map((day) => html`<option value="${day}">${day}</option>`)}</select>
           </label>
           <label>Hora <input class="adm-input" type="time" name="monthly.time" required /></label>
         </div>
-        <div class="adm-sub">Entre el 1 y el 5, los días en que la app también lo ofrece a quien no tiene las notificaciones. Si el servidor está apagado a esa hora, se envía al volver siempre que no hayan pasado más de 12 horas. ${lastRun(jobs.monthly_recap)}</div>
+        <div class="adm-sub">${lastRun(jobs.monthly_recap)}</div>
       </section>`,
 
     annual: html`
       <section class="adm-set-card">
-        <h3>Resumen anual</h3>
-        ${check('annual.enabled', 'Enviar el resumen de la temporada', 'Aparte del mensual: el mismo aviso de que el resumen de la temporada ya está disponible, al grupo de Telegram y a las notificaciones de la app. En diciembre cuenta lo jugado hasta ese día; en enero, la temporada completa. Necesita las notificaciones activadas.')}
+        ${cardTitle('Resumen anual', html`Aparte del mensual: el mismo aviso, al grupo de Telegram y a las notificaciones de la app. En diciembre (del 20 al 28) cuenta lo jugado hasta ese día; en enero (del 1 al 5), la temporada completa. Necesita las notificaciones activadas.`)}
+        ${check('annual.enabled', 'Enviar el resumen de la temporada', 'Avisa de que el de la temporada ya se puede ver.')}
         <div class="adm-set-row">
           <label>Mes
             <select class="adm-input" name="annual.month">${ANNUAL_MONTHS.map(([value, label]) => html`<option value="${value}">${label}</option>`)}</select>
@@ -261,56 +266,53 @@ function view(values, jobs, pushDevices, mail, aiUses, aiModel, chat, guide = {}
           </label>
           <label>Hora <input class="adm-input" type="time" name="annual.time" required /></label>
         </div>
-        <div class="adm-sub">En diciembre, entre el 20 y el 28; en enero, entre el 1 y el 5. ${lastRun(jobs.annual_recap)}</div>
+        <div class="adm-sub">${lastRun(jobs.annual_recap)}</div>
       </section>`,
 
     access: html`
       <section class="adm-set-card">
         <h3>Acceso a los resúmenes</h3>
-        ${check('recap.always_available', 'Resumen siempre disponible', 'Apagado, un resumen solo se puede abrir los primeros días tras terminar el mes (o la temporada, en enero); después, ni por un enlace directo. Encendido, la tarjeta del perfil está siempre y se puede elegir cualquier resumen ya terminado (tipo, año y mes). Los administradores ven lo mismo que un jugador, para poder probarlo.')}
-        <label class="adm-check adm-set-check">
-          <input type="checkbox" id="annualUnlock" name="annualUnlock" />
-          <span><strong>Mostrar el resumen de la temporada en curso</strong><span class="adm-sub">Mientras esté apagado, nadie puede abrir ese resumen, ni por un enlace directo: así no se puede ir consultando día a día. Se enciende solo en cuanto el aviso llega al grupo (el envío automático o el manual); también lo puedes encender tú a mano. Los administradores ven lo mismo que un jugador, salvo en las herramientas del panel.</span></span>
-        </label>
+        ${check('recap.always_available', 'Resumen siempre disponible', 'Apagado, solo se abre los primeros días tras terminar el mes.', { more: 'Apagado, un resumen solo se puede abrir los primeros días tras terminar el mes (o la temporada, en enero); después, ni por un enlace directo. Encendido, la tarjeta del perfil está siempre y se puede elegir cualquier resumen ya terminado (tipo, año y mes). Los administradores ven lo mismo que un jugador, para poder probarlo.' })}
+        ${check('annualUnlock', 'Mostrar el resumen de la temporada en curso', 'Se enciende solo cuando el aviso llega al grupo.', { more: 'Mientras esté apagado, nadie puede abrir ese resumen, ni por un enlace directo: así no se puede ir consultando día a día. Se enciende solo en cuanto el aviso llega al grupo (el envío automático o el manual); también lo puedes encender tú a mano. Los administradores ven lo mismo que un jugador, salvo en las herramientas del panel.' })}
       </section>`,
 
     // Notificaciones → Canales: the bot as the server's .env has it (read only), and the test
     telegram: html`
       <section class="adm-set-card">
-        <h3>Telegram</h3>
-        <label>Token del bot <input class="adm-input" type="text" value="${state('telegram.token')}" disabled /></label>
-        <label>ID del canal o grupo <input class="adm-input" type="text" value="${state('telegram.group_id')}" disabled /></label>
-        <label>ID del chat de administración <input class="adm-input" type="text" value="${state('telegram.admin_chat_id')}" disabled /></label>
+        ${cardTitle('Telegram', html`Se configura en el .env del servidor (<code>TELEGRAM_TOKEN</code>, <code>TELEGRAM_GROUP_ID</code> y <code>TELEGRAM_ADMIN_CHAT_ID</code>): desde el panel solo se ve si están definidos.`)}
         ${telegramReady(values)
-          ? html`<div class="adm-sub">Bot configurado: los avisos del grupo salen por Telegram.</div>`
-          : html`<div class="adm-warn">Telegram no está configurado: faltan ${[['telegram.token', 'TELEGRAM_TOKEN'], ['telegram.group_id', 'TELEGRAM_GROUP_ID']].filter(([key]) => !values[key].is_set).map(([, name]) => name).join(' y ')} en el .env del servidor. La aplicación funciona, pero no envía nada por Telegram y el bot no arranca.</div>`}
-        <div class="adm-sub">Se configuran en el .env del servidor: desde el panel solo se ve si están definidos.</div>
+          ? html`<div class="adm-sub">Los avisos del grupo salen por Telegram.</div>`
+          : missing('No se envía nada por Telegram', html`Telegram no está configurado: faltan ${[['telegram.token', 'TELEGRAM_TOKEN'], ['telegram.group_id', 'TELEGRAM_GROUP_ID']].filter(([key]) => !isSet(key)).map(([, name]) => name).join(' y ')} en el .env del servidor. La aplicación funciona, pero el bot no arranca.`)}
+        <div>
+          ${keyRow('Bot', isSet('telegram.token'))}
+          ${keyRow('Grupo', isSet('telegram.group_id'))}
+          ${keyRow('Chat de administración', isSet('telegram.admin_chat_id'))}
+        </div>
         <div><button type="button" class="adm-btn" data-set-act="test" ${telegramReady(values) ? '' : html`disabled`}>Enviar mensaje de prueba al grupo</button></div>
       </section>`,
 
     // IA → Avisos con IA: the switch and the test, and the provider, key and model as the server's .env has them (read only)
     ai: html`
       <section class="adm-set-card">
-        <h3>Inteligencia artificial</h3>
-        ${check('ai.enabled', 'Usar IA en los avisos', 'Apagada, los avisos salen con el texto original. Necesita una clave guardada para funcionar.')}
-        ${noKey ? html`<div class="adm-warn">No hay ningún proveedor de IA: define <code>OPENAI_AI_API_KEY</code>, <code>GOOGLE_AI_API_KEY</code>, <code>ANTHROPIC_AI_API_KEY</code> u <code>OPENROUTER_AI_API_KEY</code> en el .env del servidor (y reinicia la API).</div>` : usePicker(AI_USES[0])}
-        ${readyProviders().length === 1 ? html`<div class="adm-sub">Solo hay clave de ${providerName(readyProviders()[0].id)} en el .env: es el que se usa. Para poder elegir, define también la clave de otro proveedor.</div>` : ''}
-        <label>Clave de administración de OpenAI <input class="adm-input" type="text" value="${state('ai.openai_admin_key')}" disabled /></label>
-        <label>Clave de administración de Anthropic <input class="adm-input" type="text" value="${state('ai.anthropic_admin_key')}" disabled /></label>
-        ${aiMissing(aiModel).length ? html`<div class="adm-warn">Falta ${aiMissing(aiModel).join(', ')}: la aplicación no tiene ningún modelo por defecto, así que la IA no escribe ningún aviso hasta que lo definas.</div>` : html`<div class="adm-sub">Usa ${providerName(aiModel.provider)} (${aiModel.model}).</div>`}
+        ${cardTitle('Inteligencia artificial', html`<p>Las claves y los modelos por defecto de cada proveedor están en el .env del servidor (<code>OPENAI_AI_API_KEY</code>, <code>OPENAI_AI_MODEL</code>, <code>GOOGLE_AI_API_KEY</code>, <code>GOOGLE_AI_MODEL</code>, <code>ANTHROPIC_AI_API_KEY</code>, <code>ANTHROPIC_AI_MODEL</code>, <code>OPENROUTER_AI_API_KEY</code>, <code>OPENROUTER_AI_MODEL</code>): desde el panel solo se ve si están. Con la clave de varios proveedores se puede elegir entre ellos.</p><p>La lista de modelos la da el propio proveedor en este momento, así que se puede cambiar de modelo sin redesplegar. Esa elección es solo para el proveedor en uso.</p>`)}
+        ${check('ai.enabled', 'Usar IA en los avisos', 'Apagada, los avisos salen con el texto original.')}
+        ${whatIsMissing(aiModel) ? missing(`Falta ${whatIsMissing(aiModel)}`, html`${howToFix(aiModel)} Mientras tanto, la IA no escribe ningún aviso.`) : html`<div class="adm-sub">Usa ${providerName(aiModel.provider)} (${aiModel.model}).</div>`}
+        ${usePicker(AI_USES[0])}
         ${problemNote(aiModel)}
-        <div class="adm-sub">Las claves y los modelos por defecto de cada proveedor están en el .env del servidor (<code>OPENAI_AI_API_KEY</code>, <code>OPENAI_AI_MODEL</code>, <code>GOOGLE_AI_API_KEY</code>, <code>GOOGLE_AI_MODEL</code>, <code>ANTHROPIC_AI_API_KEY</code>, <code>ANTHROPIC_AI_MODEL</code>, <code>OPENROUTER_AI_API_KEY</code>, <code>OPENROUTER_AI_MODEL</code>): desde el panel solo se ven. La lista de modelos la da el propio proveedor en este momento, así que se puede cambiar de modelo sin redesplegar. Esa elección es solo para el proveedor en uso.</div>
-        <div class="adm-sub">Las claves de administración (<code>OPENAI_ADMIN_KEY</code> y <code>ANTHROPIC_ADMIN_KEY</code>, opcionales; la de Anthropic solo la tiene una organización de su consola) solo sirven para leer el gasto en IA → Uso y coste; no escriben nada.</div>
+        <div class="pf-info-head adm-key-title"><strong>Claves para leer el gasto</strong>${infoTip(html`Las claves de administración (<code>OPENAI_ADMIN_KEY</code> y <code>ANTHROPIC_ADMIN_KEY</code>, opcionales; la de Anthropic solo la tiene una organización de su consola) solo sirven para leer el gasto en IA → Uso y coste; no escriben nada.`, 'Más información: claves para leer el gasto')}</div>
+        <div>
+          ${keyRow('OpenAI', isSet('ai.openai_admin_key'), { optional: true })}
+          ${keyRow('Anthropic', isSet('ai.anthropic_admin_key'), { optional: true })}
+        </div>
         <div><button type="button" class="adm-btn" data-set-act="test-ai" ${noKey ? html`disabled` : ''}>Probar la IA</button></div>
       </section>`,
 
     chat: html`
       <section class="adm-set-card adm-chat-card">
-        ${cardTitle('Chat', html`Un botón flotante, abajo a la derecha de cada pantalla, abre un asistente que responde solo sobre videojuegos y los datos del grupo. Usa el proveedor de los avisos, salvo que elijas otro aquí (con la clave de ese proveedor), y su propio modelo si se elige. Quien ya tenga la página abierta lo ve desaparecer al preguntar o al recargar.`)}
+        ${cardTitle('Chat', html`<p>Un botón flotante, abajo a la derecha de cada pantalla, abre un asistente que responde solo sobre videojuegos y los datos del grupo. Usa el proveedor de los avisos, salvo que elijas otro aquí (con la clave de ese proveedor), y su propio modelo si se elige. Quien ya tenga la página abierta lo ve desaparecer al preguntar o al recargar.</p><p>Sin elegir otro modelo, usa <code>&lt;PROVEEDOR&gt;_CHAT_AI_MODEL</code> si está en el .env y, si no, el de los avisos. Sirve para darle un modelo más fuerte que el de los avisos.</p>`)}
         ${usePicker(AI_USES[1])}
-        <div class="adm-sub">Sin elegir otro modelo, usa <code>&lt;PROVEEDOR&gt;_CHAT_AI_MODEL</code> si está en el .env y, si no, el de los avisos. Sirve para darle un modelo más fuerte que el de los avisos.</div>
         ${check('chat.enabled', 'Chat activado', 'Apagado, el botón desaparece para todos y el chat deja de responder.')}
-        ${chatMissing(values, chat).length ? html`<div class="adm-warn">Falta ${chatMissing(values, chat).join(', ')}: el chat usa el proveedor de los avisos (o el que elijas aquí) y no tiene ningún modelo por defecto, así que no estará disponible hasta que lo definas.</div>` : ''}
+        ${whatIsMissing(chat) ? missing(`Falta ${whatIsMissing(chat)}`, html`${howToFix(chat)} El chat usa el proveedor de los avisos (o el que elijas aquí) y no estará disponible hasta que lo definas.`) : ''}
         ${problemNote(chat)}
         <details class="adm-details adm-ai-prompt">
           <summary class="adm-btn sm">Instrucciones ${chat.customized ? html`<span class="adm-tag">Personalizado</span>` : ''}</summary>
@@ -320,24 +322,23 @@ function view(values, jobs, pushDevices, mail, aiUses, aiModel, chat, guide = {}
           </div>
         </details>
         <div class="adm-sub adm-chat-state">${chatState(values, chat)}</div>
-        <div><button type="button" class="adm-btn" data-set-act="test-chat" ${chatMissing(values, chat).length ? html`disabled` : ''}>Probar el chat</button></div>
+        <div><button type="button" class="adm-btn" data-set-act="test-chat" ${whatIsMissing(chat) ? html`disabled` : ''}>Probar el chat</button></div>
       </section>`,
 
     aicost: html`
       <section class="adm-set-card adm-aicost-card">
-        ${cardTitle('Coste de la IA', html`Cada pregunta al chat o a la guía deja un registro de lo que usó (tokens, búsquedas) y lo que costó, sin guardar el texto. Lo ves arriba, en esta misma pestaña. El coste es una estimación con los precios de cada modelo, que no están en el código: se descargan de una lista pública (genai-prices) cada cierto tiempo y, si no se puede, se usan los de la versión instalada.`)}
+        ${cardTitle('Coste de la IA', html`Cada pregunta al chat o a la guía deja un registro de lo que usó (tokens, búsquedas) y lo que costó, sin guardar el texto. Lo ves arriba, en esta misma pestaña. El coste es una estimación con los precios de cada modelo, que no están en el código: se descargan de una lista pública (genai-prices) cada cierto tiempo y, si no se puede, se usan los de la versión instalada. La lista incluye también lo que cobra cada proveedor por las búsquedas web de la guía, modelo a modelo. Un cambio en la frecuencia de actualización se aplica al arrancar la API.`)}
         <div class="adm-set-row">
           <label>Actualizar los precios cada (horas, 0 = nunca) <input class="adm-input" type="number" name="ai.price_refresh_hours" min="0" max="720" step="1" required /></label>
           <label>Conservar el registro (días, 0 = siempre) <input class="adm-input" type="number" name="ai.usage_retention_days" min="0" max="3650" step="1" required /></label>
         </div>
-        ${check('ai.free_plan.google', 'La clave de Google es de un plan gratuito', 'Sus llamadas se siguen estimando (sirve para saber lo que costarían), pero su coste real cuenta 0 US$ en el gasto, el presupuesto y el panel del servidor. Se apunta en cada llamada cuando se hace: cambiarlo no toca las anteriores.')}
-        <div class="adm-sub">La lista incluye también lo que cobra cada proveedor por las búsquedas web de la guía, modelo a modelo. Un cambio en la frecuencia de actualización se aplica al arrancar la API.</div>
+        ${check('ai.free_plan.google', 'La clave de Google es de un plan gratuito', 'Su coste real cuenta 0 US$.', { more: 'Sus llamadas se siguen estimando (sirve para saber lo que costarían), pero su coste real cuenta 0 US$ en el gasto, el presupuesto y el panel del servidor. Se apunta en cada llamada cuando se hace: cambiarlo no toca las anteriores.' })}
       </section>`,
 
     ailimitkeys: html`
       <section class="adm-set-card adm-ailimitkeys-card">
         ${cardTitle('Quién asume el coste', html`<p>Cada jugador puede guardar su propia clave de OpenAI en su perfil (Ajustes → Mi IA). Con «Primero la del grupo», todos usan la del grupo (el .env) mientras quede saldo en el monedero y el jugador no haya llegado a su tope mensual; cuando se agota alguno de los dos, quien tiene su propia clave sigue con ella (y solo le queda un límite por minuto) y quien no la tiene lo ve explicado. «Siempre la del grupo» ignora las claves de los jugadores, y «Solo la clave del propio jugador» no gasta nada del grupo.</p><p>Una pregunta de la guía hace búsquedas web y cuesta bastante más que una del chat; con «Solo la clave del propio jugador», quien no tiene clave ve cómo añadirla (Ajustes → Mi IA). Los límites de abajo son para lo que paga el grupo.</p>`)}
-        <div class="adm-set-row">
+        <div class="adm-set-row adm-set-wide">
           ${keySource('chat.key_source', 'Chat')}
           ${keySource('guide.key_source', 'Guía de juego')}
         </div>
@@ -371,9 +372,8 @@ function view(values, jobs, pushDevices, mail, aiUses, aiModel, chat, guide = {}
 
     guide: html`
       <section class="adm-set-card adm-guide-card">
-        ${cardTitle('Guía de juego', html`Una tarjeta en la página de cada juego donde el jugador pide ayuda con ese juego (desatascarse, consejos) y elige cuántos destripes admite. A diferencia del chat, responde buscando en la web. Usa el proveedor y el modelo del chat salvo que elijas otros aquí, y el modelo tiene que admitir la búsqueda web (con OpenAI, un modelo de la API Responses; con Google, la búsqueda de Gemini). Lo comprueba el botón de abajo.`)}
+        ${cardTitle('Guía de juego', html`Una tarjeta en la página de cada juego donde el jugador pide ayuda con ese juego (desatascarse, consejos) y elige cuántos destripes admite. A diferencia del chat, responde buscando en la web. Usa el proveedor y el modelo del chat salvo que elijas otros aquí, y el modelo tiene que admitir la búsqueda web (con OpenAI, un modelo de la API Responses; con Google, la búsqueda de Gemini). Lo comprueba el botón de abajo. Sin elegir otro modelo, usa el del chat.`)}
         ${usePicker(AI_USES[2])}
-        <div class="adm-sub">La guía busca en la web: el modelo tiene que admitirlo. Sin elegir otro, usa el del chat.</div>
         ${check('guide.enabled', 'Guía activada', 'Apagada, la tarjeta desaparece de la página de los juegos y la guía deja de responder.')}
         <details class="adm-details adm-ai-prompt">
           <summary class="adm-btn sm">Instrucciones ${customizedTag(guide)}</summary>
@@ -382,9 +382,10 @@ function view(values, jobs, pushDevices, mail, aiUses, aiModel, chat, guide = {}
             ${guide.customized ? html`<button type="button" class="adm-btn sm" data-set-act="reset-prompt" data-use="guide">Restaurar las originales</button>` : ''}
           </div>
         </details>
+        ${whatIsMissing(guide) ? missing(`Falta ${whatIsMissing(guide)}`, howToFix(guide)) : ''}
         <div class="adm-sub adm-guide-state">${guideState(values, guide)}</div>
         ${problemNote(guide)}
-        <div><button type="button" class="adm-btn" data-set-act="test-guide" ${chatMissing(values, guide).length ? html`disabled` : ''}>Probar la guía</button></div>
+        <div><button type="button" class="adm-btn" data-set-act="test-guide" ${whatIsMissing(guide) ? html`disabled` : ''}>Probar la guía</button></div>
       </section>`,
 
     aiuses: html`
@@ -398,15 +399,15 @@ function view(values, jobs, pushDevices, mail, aiUses, aiModel, chat, guide = {}
 
     push: html`
       <section class="adm-set-card">
-        <h3>Avisos en la app (push)</h3>
-        ${check('push.enabled', 'Enviar avisos a la app instalada', 'Función activa para todos por defecto; nadie recibe nada hasta que cada usuario lo active en su perfil (Ajustes → Notificaciones) y elija en qué dispositivos. Los avisos del grupo llegan a quien los marque y los privados (timer olvidado…) solo a su usuario. Necesita las notificaciones activadas y HTTPS.')}
+        ${cardTitle('Avisos en la app (push)', html`Las claves del servidor se crean solas al arrancar la API y son las mismas para todos los usuarios. Para redactar y enviar avisos (o probarlos en tus dispositivos) usa <strong>Comunidad → Redactar aviso</strong>.`)}
+        ${check('push.enabled', 'Enviar avisos a la app instalada', 'Cada jugador los activa en su perfil y elige en qué dispositivos.', { more: 'Nadie recibe nada hasta que lo active en su perfil (Ajustes → Notificaciones). Los avisos del grupo llegan a quien los marque y los privados (timer olvidado…) solo a su usuario. Necesita las notificaciones activadas y HTTPS.' })}
         <div class="adm-sub">${pushDevices.devices} dispositivo${pushDevices.devices === 1 ? '' : 's'} suscrito${pushDevices.devices === 1 ? '' : 's'} (${pushDevices.users} usuario${pushDevices.users === 1 ? '' : 's'}).</div>
         <label>Contacto para los servicios push
-          <input class="adm-input" type="text" name="push.contact" placeholder="mailto:tu@correo.com (vacío: usa el remitente del correo o la dirección pública)" />
+          <input class="adm-input" type="text" name="push.contact" placeholder="mailto:tu@correo.com" />
         </label>
-        <div class="adm-sub">${vapid.is_set ? 'Las claves del servidor se crearon solas al arrancar; son las mismas para todos los usuarios.' : 'Sin claves (se crean al arrancar la API).'}</div>
+        <div class="adm-sub">Vacío, usa el remitente del correo o la dirección pública.</div>
+        ${vapid.is_set ? '' : missing('Sin claves', 'Se crean solas al arrancar la API.')}
         <div><button type="button" class="adm-btn" data-set-act="push-keys">Regenerar claves…</button></div>
-        <div class="adm-sub">Para redactar y enviar avisos (o probarlos en tus dispositivos) usa la pestaña <strong>Comunidad → Redactar aviso</strong>.</div>
       </section>`,
 
     backup: html`
@@ -417,9 +418,8 @@ function view(values, jobs, pushDevices, mail, aiUses, aiModel, chat, guide = {}
 
     mail: html`
       <section class="adm-set-card">
-        <h3>Correo (recuperar contraseña)</h3>
-        <div class="adm-sub">${mailStatus(mail)}</div>
-        <div class="adm-sub">Se configura en el <code>.env</code> (<code>PUBLIC_URL</code>, <code>SMTP_*</code>) y se aplica al reiniciar la API. El inicio de sesión ofrece «¿Has olvidado tu contraseña?» y este correo es el que lleva el enlace.</div>
+        ${cardTitle('Correo (recuperar contraseña)', html`El inicio de sesión ofrece «¿Has olvidado tu contraseña?» y este correo es el que lleva el enlace. Se configura en el <code>.env</code> del servidor (<code>PUBLIC_URL</code>, <code>SMTP_*</code>) y se aplica al reiniciar la API.${mail.configured ? ` Sale por ${mail.host}:${mail.port} (${mail.security}) y los enlaces apuntan a ${mail.public_url}.` : ''}`)}
+        ${mailStatus(mail)}
         <div class="adm-sub">${mail.test_recipient ? `La prueba se envía a tu email: ${mail.test_recipient}.` : 'Tu cuenta no tiene email: añádelo en Usuarios → Editar para poder recibir la prueba.'}</div>
         <div><button type="button" class="adm-btn" data-set-act="test-email" ${mail.configured && mail.test_recipient ? '' : html`disabled`}>Enviar correo de prueba a mi cuenta</button></div>
       </section>`,
@@ -429,8 +429,12 @@ function view(values, jobs, pushDevices, mail, aiUses, aiModel, chat, guide = {}
     <form class="adm-settings" id="admSettings" novalidate>
       ${sections.map((id) => cards[id])}
       ${editable ? html`
-        <div class="adm-error" role="alert"></div>
-        <div class="adm-actions adm-set-actions"><button class="adm-btn primary" type="submit">Guardar cambios</button></div>` : ''}
+        <div class="adm-save" hidden>
+          <div class="adm-error" role="alert"></div>
+          <span class="adm-save-text">Cambios sin guardar</span>
+          <button class="adm-btn" type="button" data-set-act="discard">Descartar</button>
+          <button class="adm-btn primary" type="submit">Guardar</button>
+        </div>` : ''}
     </form>`;
 }
 
@@ -504,6 +508,12 @@ function collect(form) {
     if (form.elements.annualUnlock.checked !== wasUnlocked) changes['annual.unlocked_year'] = form.elements.annualUnlock.checked ? year : 0;
   }
   return changes;
+}
+
+// The bar to save is there, at the bottom of the screen, only while something on the page is not what the server has
+function syncSave(form) {
+  const bar = form.querySelector('.adm-save');
+  if (bar) bar.hidden = JSON.stringify(collect(form)) === untouched;
 }
 
 async function save(form) {
@@ -598,6 +608,7 @@ function resetPrompt(form, id) {
     : id === 'guide' ? ['guide.prompt', guideInfo]
       : [`ai.prompt.${id}`, aiUses.find((u) => u.id === id)];
   form.elements[name].value = use.default_prompt.trim();
+  syncSave(form);
   toast('Instrucciones originales restauradas: guarda los cambios para aplicarlo');
 }
 
@@ -701,6 +712,7 @@ export async function render(target, { entity }) {
     syncModels(form);
     syncAnnualDay(form);
     syncAiOff(form);
+    untouched = JSON.stringify(collect(form));
     const budgets = panel.querySelector('#aicBudgets');
     if (budgets) renderBudgets(budgets); // the players' table of the money budget belongs with the limits, not with the usage
     const wallet = panel.querySelector('#aicWallet');
@@ -708,12 +720,15 @@ export async function render(target, { entity }) {
     form.addEventListener('change', (e) => {
       if (e.target.name === 'annual.month') syncAnnualDay(form);
       if (e.target.name === 'ai.enabled') syncAiOff(form);
-      if (e.target.dataset?.use) syncModels(form); // a provider changed: every model list follows
+      if (e.target.dataset?.use) syncModels(form).then(() => syncSave(form)); // a provider changed: every model list follows
+      syncSave(form);
     });
+    form.addEventListener('input', () => syncSave(form));
     form.addEventListener('submit', (e) => { e.preventDefault(); save(form); });
     form.addEventListener('click', (e) => {
       const act = e.target.closest('[data-set-act]')?.dataset.setAct;
-      if (act === 'test') sendTest();
+      if (act === 'discard') render(panel, { entity: { sections } });
+      else if (act === 'test') sendTest();
       else if (act === 'backup') downloadBackup(e.target.closest('[data-set-act]'));
       else if (act === 'test-email') sendTestEmail(mail);
       else if (act === 'test-ai') testAi(form);

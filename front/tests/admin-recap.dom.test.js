@@ -246,7 +246,7 @@ test('the challenges card has the three switches and the hours of the two jobs, 
   assert.deepEqual(['challenges.private_notices', 'challenges.result_notice', 'challenges.reminders'].map((name) => field(name).checked), [true, true, true]);
   assert.equal(field('challenges.results_time').value, '09:30');
   assert.equal(field('challenges.reminders_time').value, '10:00');
-  assert.match(panel().textContent, /Resultados: Último envío: .* \(ok: 2 told, 1 to the group\)/);
+  assert.match(panel().textContent, /Resultados: Último envío: [^(]*\. Recordatorios/);
   field('challenges.reminders').checked = false;
   change(field('challenges.results_time'), '11:15');
   panel().querySelector('#admSettings').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));

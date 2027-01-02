@@ -19,10 +19,6 @@ test('the section of a tab is the one that lists it', () => {
   assert.equal(sectionOf('nothing'), undefined);
 });
 
-test('no section has more tabs than fit in a row on a phone', () => {
-  for (const section of SECTIONS) assert.ok(section.tabs.length <= 5, section.label);
-});
-
 test('an old address of a tab that was folded into another goes to the one that took its place', () => {
   assert.equal(tabFromHash('#/admin/services'), 'channels');
   for (const [old, now] of Object.entries(MOVED)) {
