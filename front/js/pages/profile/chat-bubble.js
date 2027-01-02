@@ -19,7 +19,7 @@ export async function initChatBubble(el, { path }) {
         <span class="pf-check-text">Mostrar el botón del chat
           <span class="pf-sub">Si lo desactivas, el botón del chat se oculta en tus pantallas hasta que lo vuelvas a activar.</span>
         </span>
-        <input type="checkbox" name="show" ${status.bubble === false ? '' : 'checked'} />
+        <input class="pf-switch" type="checkbox" name="show" ${status.bubble === false ? '' : 'checked'} />
       </label>
       <div class="pf-msg" role="status"></div>
     </form>`);

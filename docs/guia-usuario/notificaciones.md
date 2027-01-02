@@ -47,7 +47,7 @@ El bot solo atiende a los miembros del grupo con cuenta en la app. Para que te r
 2. Pide a un administrador que tu **usuario de la app** sea el mismo que tu `@usuario` de Telegram (da igual mayúsculas o minúsculas).
 3. Escribe `/activate` **en el grupo**. El bot guarda tu identificador de Telegram y, a partir de ahí, ya no importa que cambies de `@usuario`.
 
-No puedes escribir ni quitar tu **Telegram ID** a mano (nada prueba que sea tuyo): lo pone `/activate` o un administrador. En **Perfil → Ajustes → Perfil** lo ves y lo pruebas con **Enviar mensaje de prueba**.
+No puedes escribir ni quitar tu **Telegram ID** a mano (nada prueba que sea tuyo): lo pone `/activate` o un administrador. En **Perfil → Ajustes → Cuenta** lo ves y lo pruebas con **Enviar mensaje de prueba**.
 
 ### El menú del bot
 
@@ -73,6 +73,6 @@ Mientras tienes un timer en marcha, tus dispositivos muestran una notificación 
 
 ## Elegir qué recibes
 
-En **Perfil → Ajustes → Notificaciones** hay una tabla con los avisos privados y, para cada uno, una casilla de **Telegram** y otra de **Push**. Un aviso sin ningún canal marcado simplemente no se envía. Telegram solo llega si has vinculado tu cuenta, y push solo si has activado los avisos en algún dispositivo.
+En **Perfil → Ajustes → Notificaciones** están los avisos privados y, para cada uno, un interruptor de **Telegram** y otro de **Push**, que se guardan al tocarlos. Un aviso sin ningún canal marcado simplemente no se envía. Telegram solo llega si has vinculado tu cuenta, y push solo si has activado los avisos en algún dispositivo.
 
-Los avisos que tienen opciones propias se despliegan bajo su fila mientras haya algún canal marcado, y se guardan con su botón **Guardar**. Para el aviso de **timer olvidado** eliges a partir de cuántas horas (entre 1 y 24; 4 por defecto).
+Los avisos que tienen opciones propias las enseñan debajo mientras haya algún canal activado, y también se guardan solas. Para el aviso de **timer olvidado** eliges a partir de cuántas horas (entre 1 y 24; 4 por defecto).

@@ -3,40 +3,26 @@
 // default: the stats of a season (the running one, another one or the total of all, chosen with the
 // pills), top games, achievements and, below them, the games of the selected season (see library.js).
 // Mis juegos is the whole library with filters and a random rating; it loads the first time it is opened.
-// Ajustes is the other; it loads the first time it is opened and splits its options in four groups chosen with
-// pills (Perfil, Seguridad, Notificaciones, Tus datos), the last one in the URL: #/profile/ajustes/<group>.
+// Ajustes is the other: a list of screens, each with its own address (settings.js).
 // The layout classes (adm-shell, adm-side, adm-nav...) are the admin's, so both look the same.
 // All routes are /api/v1/users/{username}/...
 import { api, loadAvatarUrl } from '../../lib/api.js';
 import { createFolds, toggleFold } from '../../lib/fold.js';
 import { html, mount } from '../../lib/html.js';
-import { PASSWORD_HINT } from '../../lib/password.js';
 import { missingSteps } from '../../lib/profile-completeness.js';
 import * as seasons from '../../lib/seasons.js';
 import { showChallengesHistory } from '../../ui/challenges-history.js';
 import { profileCard } from '../../ui/profile-invite.js';
 import { iconChevron } from '../../ui/icons.js';
-import { infoTip } from '../../ui/info-tip.js';
 import { recapCard } from '../../ui/recap-invite.js';
 import { achievementsView, sectionTitle, seasonName, seasonPills, seasonSuffix, statsView, titleView, topView } from '../../ui/profile-summary.js';
-import { initAbout } from './about.js';
-import { initAccount } from './account.js';
-import { initAi } from './ai.js';
 import { initAvatar } from './avatar.js';
-import { initData } from './data.js';
 import { flash } from './flash.js';
 import { createLibrary } from './library.js';
-import { initChatBubble } from './chat-bubble.js';
-import { initNotifications } from './notifications.js';
-import { initPreferences } from './preferences.js';
-import { initPush } from './push.js';
+import { LIST, createSettings, screenFromHash } from './settings.js';
 
 export const active = 'profile';
 export const mainClass = 'profile-main';
-
-// Off: the "Jugando ahora" preference is not offered in the profile. Its form (preferences.js), the API
-// setting and the filter on the navbar chip stay, so turning this on brings the option back.
-const SHOW_PLAYING_OPTION = false;
 
 const TABS = [
   ['resumen', 'Resumen'],
@@ -44,28 +30,19 @@ const TABS = [
   ['ajustes', 'Ajustes'],
 ];
 
-// The groups inside Ajustes, so the options do not pile up in one long page. The first is the default.
-const SETTINGS = [
-  ['perfil', 'Perfil'],
-  ['seguridad', 'Seguridad'],
-  ['avisos', 'Notificaciones'],
-  ['ia', 'Mi IA', 'beta'],
-  ['datos', 'Tus datos'],
-];
-
 const GAMES_FOLD = 'games';
 const folds = createFolds('profile-folds'); // the games list the player has folded (remembered in this browser)
 
 let main;
 let user;
-let group = SETTINGS[0][0]; // the group of Ajustes on screen
+let tab; // the section on screen
+let showSettings; // opens a screen of Ajustes, or its list with null (settings.js)
 let avatarUrl;
 let missing = []; // what the profile still lacks (lib/profile-completeness.js)
 let recapsOpen = false; // the panel keeps the recaps open: the card of the profile is there every day
 let opened; // tabs already initialised
 let summaryGames; // the list of Resumen (the season on screen)
 let myGames; // the list of Mis juegos (every season)
-let aboutYou; // the city and birth date inside "Mis datos" (about.js): saved with the rest of the form
 let onLogout;
 let shown; // season asked for: a year, or seasons.ALL; null = the running one
 let onScreen; // season on screen once resolved: a year, or seasons.ALL
@@ -76,6 +53,7 @@ export async function render(ctx) {
   main = ctx.main;
   user = ctx.user;
   onLogout = ctx.onLogout;
+  tab = null; // nothing is on screen until it has loaded
   await load();
 }
 
@@ -93,6 +71,7 @@ async function load() {
   opened = new Set();
   summaryGames = null;
   myGames = null;
+  showSettings = null;
   showTab(tabFromHash());
 }
 
@@ -101,32 +80,46 @@ const tabFromHash = () => {
   return TABS.some(([tab]) => tab === id) ? id : TABS[0][0];
 };
 
-const groupFromHash = () => {
-  const id = location.hash.split('/')[3];
-  return SETTINGS.some(([g]) => g === id) ? id : SETTINGS[0][0];
-};
+// Another address of the profile while it is on screen (js/main.js): inside Ajustes the page moves by itself, so opening a
+// screen and going back need no reload. Anything else is drawn again.
+export function follow(hash) {
+  if (tab !== 'ajustes' || !hash.startsWith(LIST)) return false;
+  openSettings(screenFromHash(hash));
+  return true;
+}
 
-// Show one group of Ajustes (a "tab" inside the tab, with its own URL: #/profile/ajustes/<group>).
-function showGroup(id) {
-  group = id;
-  main.querySelectorAll('.pf-group').forEach((pill) => pill.setAttribute('aria-pressed', String(pill.dataset.group === id)));
-  main.querySelectorAll('.pf-group-panel').forEach((panel) => { panel.hidden = panel.id !== `pfGroup-${id}`; });
-  history.replaceState(null, '', `#/profile/ajustes/${id}`);
+/** What was being typed is saved (the fields of Ajustes save when they are left). */
+export function dispose() {
+  if (main?.contains(document.activeElement)) document.activeElement.blur();
+}
+
+function openSettings(screen) {
+  // on a phone a screen has its own way back: the bar of the sections is only over the list
+  main.querySelector('.pf-shell').classList.toggle('pf-in-screen', screen !== null);
+  showSettings(screen);
 }
 
 // Tabs do not touch the router: replaceState changes the URL without a hashchange.
 function showTab(id) {
-  main.querySelectorAll('.pf-tab').forEach((tab) => {
-    const on = tab.dataset.tab === id;
-    tab.classList.toggle('active', on);
-    tab.setAttribute('aria-selected', String(on));
-    tab.tabIndex = on ? 0 : -1;
-    if (on) main.querySelector('#pfNavCurrent').textContent = tab.textContent;
+  tab = id;
+  main.querySelectorAll('.pf-tab').forEach((button) => {
+    const on = button.dataset.tab === id;
+    button.classList.toggle('active', on);
+    button.setAttribute('aria-selected', String(on));
+    button.tabIndex = on ? 0 : -1;
+    if (on) main.querySelector('#pfNavCurrent').textContent = button.textContent;
   });
   closeNav();
   main.querySelectorAll('.pf-panel').forEach((panel) => { panel.hidden = panel.id !== `pfPanel-${id}`; });
-  if (id === 'ajustes') showGroup(opened.has(id) ? group : groupFromHash());
-  else history.replaceState(null, '', `#/profile/${id}`);
+  if (id === 'ajustes') {
+    showSettings ??= createSettings(main.querySelector('#pfPanel-ajustes'), { user, userPath, onLogout, onName: showName, onSaved: () => refreshCompleteness().catch(() => {}) });
+    const screen = opened.has(id) ? null : screenFromHash(location.hash); // the section's button always leads to the list
+    openSettings(screen);
+    replaceHash(screen ? `${LIST}/${screen}` : LIST);
+  } else {
+    main.querySelector('.pf-shell').classList.remove('pf-in-screen');
+    replaceHash(`#/profile/${id}`);
+  }
   if (opened.has(id)) return;
   opened.add(id);
   if (id === 'resumen') showChallengesHistory(main.querySelector('#pfChallenges'), user.id, true);
@@ -138,16 +131,16 @@ function showTab(id) {
     myGames = createLibrary(main.querySelector('#pfMyGames'), { username: user.username, userId: user.id, season: seasons.ALL, filterable: true, onChange: () => gamesChanged(myGames) });
     myGames.init();
   }
-  if (id === 'ajustes') {
-    initNotifications(main.querySelector('#pfNotifs'), { path: userPath('settings') }).catch(() => {});
-    if (SHOW_PLAYING_OPTION) initPreferences(main.querySelector('#pfPrefs'), { path: userPath('settings') }).catch(() => {});
-    initPush(main.querySelector('#pfPush')).catch(() => {}); // optional: never breaks the page
-    initAbout(main.querySelector('#pfAbout'), { path: userPath('settings') }).then((about) => { aboutYou = about; }).catch(() => {});
-    const chatBubble = document.createElement('div');
-    initChatBubble(chatBubble, { path: userPath('settings') }).catch(() => {});
-    initAi(main.querySelector('#pfAi'), { username: user.username, chatBubble }).catch(() => {}); // optional: never breaks the page
-    initData(main.querySelector('#pfDataFiles'), { username: user.username });
-  }
+}
+
+// the entry keeps what it knows (where it came from) when the address is already the right one
+const replaceHash = (hash) => { if (location.hash !== hash) history.replaceState(null, '', hash); };
+
+// The name was changed in Ajustes: the header and the top bar follow
+function showName(name) {
+  main.querySelector('#pfName').textContent = name;
+  const navName = document.querySelector('.navbar-username');
+  if (navName) navName.textContent = name;
 }
 
 function closeNav() {
@@ -238,7 +231,7 @@ function draw(d) {
       <div class="pf-head">
         ${avatar(d)}
         <div class="pf-head-text">
-          <h1 class="pf-title">${d.user.name || d.user.username}</h1>
+          <h1 class="pf-title" id="pfName">${d.user.name || d.user.username}</h1>
           <div class="pf-sub">@${d.user.username}</div>
           <div class="pf-avatar-actions">
             <label class="pf-btn">Cambiar foto<input type="file" id="pfAvatarInput" accept="image/png,image/jpeg" hidden /></label>
@@ -273,63 +266,7 @@ function draw(d) {
       <div id="pfMyGames"></div>
     </section>
 
-    <section class="pf-panel" role="tabpanel" id="pfPanel-ajustes" aria-labelledby="pfTab-ajustes" hidden>
-    <div class="pf-season" id="pfGroups" role="group" aria-label="Grupo de ajustes">
-      ${SETTINGS.map(([id, label, tag]) => html`<button type="button" class="pf-season-badge pf-group" data-group="${id}" aria-pressed="false">${label}${tag ? html` <span class="pf-tag">${tag}</span>` : ''}</button>`)}
-    </div>
-
-    <div class="pf-group-panel" id="pfGroup-perfil">
-    ${sectionTitle('Mis datos')}
-    <form class="pf-card pf-form" id="pfData" novalidate>
-      <label>Usuario (apodo)<input class="adm-input" type="text" value="${d.user.username}" disabled /></label>
-      <label>Nombre<input class="adm-input" type="text" name="name" value="${d.user.name || ''}" autocomplete="name" /></label>
-      <label>Email (con el que inicias sesión)<input class="adm-input" type="email" name="email" value="${d.user.email || ''}" autocomplete="email" /></label>
-      <div class="pf-form-field">
-        <div class="pf-info-head pf-field-head">Telegram ID ${infoTip(html`El bot te reconoce por este número. No se escribe aquí: se vincula escribiendo <b>/activate</b> al bot en el grupo de Telegram (solo si tu usuario de Telegram es el mismo que tu apodo de la app). Desde aquí puedes probarlo; solo un administrador puede cambiarlo o quitarlo.`, 'Cómo se vincula Telegram')}</div>
-        <input class="adm-input" type="number" name="telegram_id" value="${d.user.telegram_id ?? ''}" placeholder="Sin vincular" aria-label="Telegram ID" readonly />
-      </div>
-      <div>
-        <button class="pf-btn" type="button" id="pfTelegramTest">Enviar mensaje de prueba</button>
-      </div>
-      <div id="pfAbout" class="pf-form"></div>
-      <div class="pf-msg" id="pfDataMsg" role="status"></div>
-      <div><button class="pf-btn primary" type="submit">Guardar datos</button></div>
-    </form>
-    <div id="pfPrefs"></div>
-    </div>
-
-    <div class="pf-group-panel" id="pfGroup-seguridad" hidden>
-    ${sectionTitle('Cambiar contraseña')}
-    <form class="pf-card pf-form" id="pfPass" novalidate>
-      <label>Contraseña actual<input class="adm-input" type="password" name="current" autocomplete="current-password" /></label>
-      <label>Nueva contraseña<input class="adm-input" type="password" name="next" autocomplete="new-password" /></label>
-      <label>Repite la nueva contraseña<input class="adm-input" type="password" name="again" autocomplete="new-password" /></label>
-      <div class="pf-sub">${PASSWORD_HINT}</div>
-      <div class="pf-msg" id="pfPassMsg" role="status"></div>
-      <div><button class="pf-btn primary" type="submit">Cambiar contraseña</button></div>
-    </form>
-
-    ${sectionTitle('Sesión')}
-    <div class="pf-card pf-form">
-      <div class="pf-sub">Cierra la sesión en este dispositivo.</div>
-      <div><button class="pf-btn danger" type="button" id="pfLogout">Cerrar sesión</button></div>
-    </div>
-    </div>
-
-    <div class="pf-group-panel" id="pfGroup-avisos" hidden>
-    <div id="pfNotifs"></div>
-
-    <div id="pfPush"></div>
-    </div>
-
-    <div class="pf-group-panel" id="pfGroup-ia" hidden>
-    <div id="pfAi"></div>
-    </div>
-
-    <div class="pf-group-panel" id="pfGroup-datos" hidden>
-    <div id="pfDataFiles"></div>
-    </div>
-    </section>
+    <section class="pf-panel" role="tabpanel" id="pfPanel-ajustes" aria-labelledby="pfTab-ajustes" hidden></section>
     </div>
     </div>`);
 
@@ -338,22 +275,15 @@ function draw(d) {
     e.currentTarget.setAttribute('aria-expanded', String(open));
   });
   main.querySelector('.pf-tabs').addEventListener('click', (e) => {
-    const tab = e.target.closest('.pf-tab');
-    if (tab) showTab(tab.dataset.tab);
+    const button = e.target.closest('.pf-tab');
+    if (button) showTab(button.dataset.tab);
   });
   main.querySelector('.pf-tabs').addEventListener('keydown', onTabKey);
   main.querySelector('#pfSeasons').addEventListener('click', onSeason);
   main.querySelector('#pfGamesTitle').addEventListener('click', (e) => toggleFold(folds, GAMES_FOLD, e.currentTarget.closest('.ach-block'), e.currentTarget));
   main.querySelector('#pfCompleteness').addEventListener('click', (e) => {
     if (!e.target.closest('[data-go]')) return;
-    showTab('ajustes');
-    showGroup('perfil');
+    location.hash = `${LIST}/sobre-mi`;
   });
-  main.querySelector('#pfGroups').addEventListener('click', (e) => {
-    const pill = e.target.closest('.pf-group');
-    if (pill) showGroup(pill.dataset.group);
-  });
-  main.querySelector('#pfLogout').addEventListener('click', () => onLogout());
   initAvatar(main, { path: userPath('avatar'), onChange: () => refreshCompleteness({ photo: true }) });
-  initAccount(main, { user, userPath, about: () => aboutYou, onSaved: () => refreshCompleteness() });
 }

@@ -17,7 +17,7 @@ export async function initPreferences(el, { path }) {
         <span class="pf-check-text">Mostrar a los demás cuándo estoy jugando
           <span class="pf-sub">Si lo desactivas, el resto del grupo no te verá en «Jugando ahora» (tú sí verás el halo verde en tu avatar). Los avisos al grupo que ya existen no cambian.</span>
         </span>
-        <input type="checkbox" name="show" ${(settings.show_playing ?? settings.defaults.show_playing) ? 'checked' : ''} />
+        <input class="pf-switch" type="checkbox" name="show" ${(settings.show_playing ?? settings.defaults.show_playing) ? 'checked' : ''} />
       </label>
       <div class="pf-msg" role="status"></div>
     </form>`);

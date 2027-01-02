@@ -7,6 +7,7 @@
 //   render({ user, main, isCurrent, onLogout })   fills <main>; isCurrent() turns false
 //                                       once the user navigated elsewhere; onLogout ends the session
 //   dispose()   optional cleanup when leaving the page
+//   follow(hash)   optional; another address of the page on screen: true if it has moved there by itself
 import { api, renewSessionIfDue, session, setUnauthorizedHandler } from './lib/api.js';
 import { RESET_ROUTE, isResetRoute, resetTokenFromHash } from './lib/recovery.js';
 import * as home from './pages/home/index.js';
@@ -166,6 +167,12 @@ document.addEventListener('click', (e) => {
 }, true);
 
 window.addEventListener('hashchange', () => {
+  if (currentPage?.follow?.(location.hash)) {
+    closeMenu();
+    closeSearch();
+    scrollTo({ top: history.state?.scroll ?? 0, behavior: 'instant' });
+    return;
+  }
   if (session.getToken() || isResetRoute(location.hash)) route();
 });
 

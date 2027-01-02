@@ -24,18 +24,19 @@ const toggle = async (box) => {
   box.dispatchEvent(new window.Event('change', { bubbles: true }));
   await settle();
 };
-const submit = async (options, value) => {
-  options.elements.hours.value = value;
-  options.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+const write = async (options, value) => {
+  const hours = options.querySelector('[name="hours"]');
+  hours.value = value;
+  hours.dispatchEvent(new window.Event('change', { bubbles: true }));
   await settle();
 };
 
-test('it lists the notices as a row with a checkbox per channel, both on by default, and the hours open', async () => {
+test('it lists the notices with a switch per channel, both on by default, and the hours open', async () => {
   const { el, telegram, push, options } = await show();
   assert.equal(el.querySelector('.pf-notice-name').firstChild.textContent, 'Timer olvidado');
   assert.deepEqual([telegram.checked, push.checked], [true, true]);
   assert.equal(options.hidden, false);
-  assert.equal(options.elements.hours.placeholder, '4');
+  assert.equal(options.querySelector('[name="hours"]').placeholder, '4');
 });
 
 test('it shows the channels the user chose, and keeps the hours closed when none is checked', async () => {
@@ -64,26 +65,26 @@ test('a checkbox goes back if the API refuses the change', async () => {
   await toggle(telegram);
   assert.equal(telegram.checked, true);
   assert.equal(options.hidden, false);
-  assert.match(el.querySelector('.pf-msg').textContent, /No se pudo guardar/);
+  assert.match(el.querySelector('[data-notice="forgotten_timer"] > .pf-msg').textContent, /No se pudo guardar/);
 });
 
 test('saving the hours sends only the hours; an empty field goes back to the default', async () => {
   const { calls, options } = await show();
-  await submit(options, '6');
+  await write(options, '6');
   assert.deepEqual(calls.at(-1).body, { forgotten_timer_hours: 6 });
-  await submit(options, '');
+  await write(options, '');
   assert.deepEqual(calls.at(-1).body, { forgotten_timer_hours: null });
 });
 
 test('bad hours are refused without asking the API', async () => {
-  const { calls, options, el } = await show();
+  const { calls, options } = await show();
   const before = calls.length;
-  await submit(options, '25');
-  assert.match(el.querySelector('.pf-msg').textContent, /entre 1 y 24/);
+  await write(options, '25');
+  assert.match(options.querySelector('.pf-msg').textContent, /entre 1 y 24/);
   assert.equal(calls.length, before);
 });
 
-test('the wishlist notice is another row with its two channels, on by default, and has no options', async () => {
+test('the wishlist notice is another one with its two channels, on by default, and has no options', async () => {
   const { calls, el } = await show();
   const row = el.querySelector('[data-notice="wishlist_release"]');
   assert.equal(row.querySelector('.pf-notice-name').firstChild.textContent, 'Sale un juego deseado');
@@ -100,25 +101,13 @@ test('the wishlist notice shows the channels the user chose', async () => {
   assert.deepEqual([telegram.checked, push.checked], [false, true]);
 });
 
-test('the hours are folded, and the one Guardar button at the end of the card is always there', async () => {
-  const { el, telegram, push, options } = await show();
-  const save = el.querySelector('[data-save="forgotten_timer"]');
-  assert.equal(save.querySelector('button').getAttribute('form'), options.id);
-  assert.equal(el.querySelectorAll('button[type="submit"]').length, 1);
-  assert.equal(el.querySelector('.pf-notices').lastElementChild.previousElementSibling, save); // then only the message line: the note on the channels is the "i" of the title
-  assert.equal(options.querySelector('details').open, false);
-  assert.equal(save.hidden, false);
-  await toggle(telegram);
-  await toggle(push);
-  assert.equal(save.hidden, false);
-});
-
-test('saving without changes sends the same hours and says it is saved', async () => {
+test('there is nothing to press to save, and hours that have not changed are not sent', async () => {
   const { calls, el, options } = await show({ forgotten_timer_hours: 6 });
-  options.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
-  await settle();
-  assert.deepEqual(calls.at(-1).body, { forgotten_timer_hours: 6 });
-  assert.match(el.querySelector('.pf-msg').textContent, /Guardado/);
+  assert.equal(el.querySelector('button'), null);
+  await write(options, '6');
+  assert.equal(calls.filter((c) => c.method === 'PATCH').length, 0);
+  await write(options, '8');
+  assert.equal(options.querySelector('.pf-msg').textContent, 'Guardado');
 });
 
 test('the challenge notices are on by default and the reminders are off until the player turns them on', async () => {

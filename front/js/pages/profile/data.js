@@ -1,4 +1,4 @@
-// "Tus datos" of the Ajustes tab: download everything that is yours as a file, and import such a file back.
+// "Tus datos", in Cuenta (Ajustes): download everything that is yours as a file, and import such a file back.
 // The import first asks the API what it would do (`?dry_run=true`) and only writes after the person confirms.
 // The API decides what can be imported (never overwrites, closed seasons only for admins, unknown games are
 // skipped): this only shows its answer.
@@ -6,7 +6,7 @@ import { api, jsonRequest } from '../../lib/api.js';
 import { addsSomething, describeFile, parseExport, summarize } from '../../lib/data-import.js';
 import { saveFile } from '../../lib/download.js';
 import { html, mount } from '../../lib/html.js';
-import { sectionTitle } from '../../ui/profile-summary.js';
+import { cardTitle } from '../../ui/info-tip.js';
 import { flash } from './flash.js';
 
 // Importing is switched off for now: only the download is offered. The API route and the flow below stay, so turning
@@ -36,8 +36,8 @@ export async function initData(el, { username }) {
   let pending = null; // the file waiting for the person's yes
 
   mount(el, html`
-    ${sectionTitle('Tus datos', undefined, html`Descarga un archivo con tus sesiones, biblioteca, puntuaciones, deseados y logros: una copia tuya para guardar.${IMPORT_ENABLED ? ' También puedes importar uno de esos archivos (por ejemplo, el de otra instalación de La Viciación).' : ''}`)}
-    <div class="pf-card">
+    <div class="pf-card pf-form">
+      ${cardTitle('Tus datos', html`Descarga un archivo con tus sesiones, biblioteca, puntuaciones, deseados y logros: una copia tuya para guardar.${IMPORT_ENABLED ? ' También puedes importar uno de esos archivos (por ejemplo, el de otra instalación de La Viciación).' : ''}`)}
       <div><button class="pf-btn" data-act="export">Descargar mis datos</button></div>
       ${IMPORT_ENABLED ? html`<div><label class="pf-btn">Importar datos…<input type="file" accept=".json,application/json" hidden /></label></div>
       <div id="pfImportReview"></div>` : ''}

@@ -9,7 +9,7 @@
     En la pantalla de acceso, **¿Has olvidado tu contraseña?** te manda un correo con un enlace para elegir otra. Si tu grupo no tiene el correo configurado, pídele a un administrador que te ponga una. Más en [Primeros pasos](primeros-pasos.md#entrar).
 
 ??? question "¿Cómo cambio mi foto, mi nombre, mi email o mi contraseña?"
-    En **Mi perfil**: la foto con **Cambiar foto** (arriba del Resumen), y el nombre, el email y la contraseña en **Ajustes** (grupos **Perfil** y **Seguridad**). Tu usuario (apodo) no se puede cambiar. Más en [Tu perfil](perfil.md#ajustes).
+    En **Mi perfil**: la foto con **Cambiar foto** (arriba del Resumen), y el nombre, el email y la contraseña en **Ajustes** (**Cuenta** y **Seguridad**). Tu usuario (apodo) no se puede cambiar. Más en [Tu perfil](perfil.md#ajustes).
 
 ??? question "¿Cómo la instalo en el móvil?"
     Es una PWA: en Android, menú ⋮ → **Instalar aplicación**; en iPhone, compartir → **Añadir a pantalla de inicio**. Más en [Primeros pasos](primeros-pasos.md#instalarla-como-app).
@@ -77,13 +77,13 @@
 ## Mis datos y la app
 
 ??? question "¿Para qué sirven la ciudad y la fecha de nacimiento?"
-    Son datos opcionales de tu perfil (**Perfil → Ajustes → Perfil**) que la app usa para hacer cosas chulas por dentro. Nadie más los ve. Puedes rellenarlos, cambiarlos o quitarlos cuando quieras; la tarjeta «Tu perfil está al X %» de tu [perfil](perfil.md) te avisa de lo que falta.
+    Son datos opcionales de tu perfil (**Perfil → Ajustes → Sobre mí**) que la app usa para hacer cosas chulas por dentro. Nadie más los ve. Puedes rellenarlos, cambiarlos o quitarlos cuando quieras; la tarjeta «Tu perfil está al X %» de tu [perfil](perfil.md) te avisa de lo que falta.
 
 ??? question "¿Quién ve mis datos?"
     El grupo ve tus horas, juegos, notas, logros y si estás jugando. Nunca ve tu email, tu Telegram ni tus ajustes. Tu ciudad y tu fecha de nacimiento solo las ven tú y los administradores.
 
 ??? question "¿Puedo llevarme mis datos?"
-    Sí: **Perfil → Ajustes → Tus datos → Descargar mis datos** te da un `.json` con tus sesiones, biblioteca, notas, lista de deseados y logros.
+    Sí: **Perfil → Ajustes → Cuenta → Descargar mis datos** te da un `.json` con tus sesiones, biblioteca, notas, lista de deseados y logros.
 
 ??? question "¿Qué pasa el 1 de enero?"
     Empieza una temporada nueva: tus cifras, rankings y logros de temporada vuelven a cero. Tu historial y las temporadas anteriores se conservan, y puedes consultarlas con las pastillas de temporada. Hasta el **5 de enero** aún puedes corregir las sesiones y completar los juegos de la temporada que acaba de terminar; después queda cerrada.
