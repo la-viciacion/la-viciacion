@@ -302,30 +302,30 @@ def update_completion(
     Complete a library entry, change its completion date or unmark it.
 
     - completed=true on a pending entry completes it: only in the current
-      season (or the one before until 5 January, dated 31 December at the
-      latest) and once per game and season (announced unless silent=true).
+      season and once per game and season (announced unless silent=true).
     - completed=true + completed_date on an already completed entry changes
       the date (must fall inside the entry's season).
     - completed=false unmarks it; the entry itself is kept.
-    - the completion of a closed season is frozen: neither unmarked nor re-dated.
+    - the completion of a past season is frozen: neither unmarked nor re-dated
+      (the first days of January are for correcting its sessions, not this).
     """
     auth.ensure_self_or_admin(active_user, username=username)
     user = _target_user(db, active_user, username)
     entry = users.get_library_entry(db, user.id, entry_id)
     if entry is None:
         raise HTTPException(status_code=404, detail=msg.ENTRY_NOT_FOUND)
-    if entry.completed and not seasons.is_open(entry.season):
+    if entry.completed and entry.season != seasons.current():
         raise HTTPException(status_code=409, detail=msg.COMPLETION_SEASON_CLOSED)
 
     if not body.completed:
         if entry.completed:
             users.uncomplete_entry(db, entry)
     elif not entry.completed:
-        if not seasons.is_open(entry.season):
+        if entry.season != seasons.current():
             raise HTTPException(status_code=409, detail=msg.COMPLETE_ONLY_CURRENT_SEASON)
         if users.completed_in_season(db, user.id, entry.game_id, entry.season):
             raise HTTPException(status_code=409, detail=msg.ALREADY_COMPLETED_IN_SEASON)
-        date = body.completed_date or min(datetime.date.today(), datetime.date(entry.season, 12, 31))
+        date = body.completed_date or datetime.date.today()
         _check_completion_date(entry, date)
         users.complete_entry(db, entry, date)
         # the notice and the achievements take seconds (HLTB, OpenAI, Telegram): not in this request

@@ -25,7 +25,7 @@ export const CHANGELOG = [
     version: '2.52', date: '2026-12-30',
     title: 'Un cambio de año sin prisas',
     items: [
-      ['new', 'Hasta el 5 de enero puedes corregir, añadir o borrar sesiones del año que acaba de terminar, también una que cruce la medianoche de Nochevieja, y completar los juegos que terminaste.'],
+      ['new', 'Hasta el 5 de enero puedes corregir, añadir o borrar sesiones del año que acaba de terminar, también una que cruce la medianoche de Nochevieja.'],
       ['fix', 'Si paras el timer pasada la medianoche de Nochevieja, los logros del año que termina se consiguen igual.'],
       ['fix', 'Las rachas que se cortan alrededor de Año Nuevo también se avisan, contando todos sus días.'],
       ['fix', 'En los avisos de cambios de ranking, los juegos y jugadores que entran por primera vez se marcan como nuevos, y quien aún no ha jugado en la temporada ya no aparece.'],
