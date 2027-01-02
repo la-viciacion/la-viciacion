@@ -27,7 +27,7 @@ export const seasonSuffix = (d) => (d.season === seasons.ALL ? '(total)' : `en $
 
 export function seasonPills(d) {
   return html`${seasons.choices(d.seasons).map(({ value, label }) => html`
-    <button type="button" class="pf-season-badge" data-season="${value}" aria-pressed="${String(value === d.season)}">${value === seasons.ALL ? label : `Temporada ${label}`}</button>`)}`;
+    <button type="button" class="pf-season-badge" data-season="${value}" aria-pressed="${String(value === d.season)}">${value === seasons.ALL ? '' : html`<span class="pf-season-word">Temporada </span>`}${label}</button>`)}`;
 }
 
 export function statsView(d) {

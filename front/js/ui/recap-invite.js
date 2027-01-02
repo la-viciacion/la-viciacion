@@ -58,7 +58,7 @@ function card(period) {
   return html`
     <div class="pf-card recap-card" data-period="${period}">
       <div class="pf-row">
-        <div class="pf-row-main"><strong>🎬 Tu resumen de ${periodLabel(period)} ya está disponible</strong><div class="pf-sub">Tu resumen en historias: juegos, días, géneros y más.</div></div>
+        <div class="pf-row-main"><strong>🎬 Tu resumen de ${periodLabel(period)}</strong><div class="pf-sub">En historias: juegos, días, géneros y más.</div></div>
         <div class="pf-game-actions">
           <a class="pf-btn primary" href="${storyHref(period)}">Ver historia</a>
           <a class="pf-btn" href="${recapHref(period)}">Ver datos</a>
