@@ -102,7 +102,7 @@ def shots(g, p, month):
         ("playing", "bea", "#/", D, {"do": click(".playing-chip")}),
         ("picker", "bea", "#/", D, {"do": click("#chooseGameBtn")}),
         ("picker-platform", "bea", "#/", D, {"do": several(click("#chooseGameBtn"), search("hades ii"), pick_first)}),
-        ("manual", "bea", "#/", D, {"do": several(click("#manualSessionBtn"), search("celeste"), pick_first, click("[data-minutes='90']"))}),
+        ("manual", "bea", "#/", D, {"do": several(click("#manualSessionBtn"), search("celeste"), pick_first, type_into("[name=minutes]", "90"))}),
         # the button is in the unfolded game: one that is not completed yet
         ("complete", "bea", "#/", D, {"do": several(click(".history-group:not(:has(.history-done)) .history-row"), click(".btn-complete:not(.done)"))}),
         ("activity", "bea", "#/activity", D, {}),
