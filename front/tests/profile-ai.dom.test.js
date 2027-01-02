@@ -150,7 +150,7 @@ test('a key is saved for its provider, then only its last characters and its mod
   assert.deepEqual(sent(calls, 'PUT', '/users/ana/ai/anthropic'), [{ api_key: KEYS.anthropic }]);
   assert.match(card('anthropic').textContent, /Clave guardada, termina en …6789/);
   assert.match(card('anthropic').textContent, /modelo claude-haiku-5-5/);
-  assert.match(card('openai').textContent, /Sin clave de OpenAI/, 'the others are untouched');
+  assert.match(card('openai').textContent, /Sin clave/, 'the others are untouched');
   const kept = el().querySelector('.ai-cost-note').textContent;
   assert.match(kept, /después seguirá con tu clave/);
   assert.match(kept, /El coste de la guía va a tu cuenta del proveedor de tu clave/);
@@ -275,6 +275,7 @@ test('with keys the player can say which provider comes first, and go back to th
   await settle();
   await settle();
   assert.deepEqual(sent(calls, 'PUT', '/users/ana/ai/preferred'), [{ provider: 'google' }]);
+  assert.match(el().querySelector('[data-preferred]').textContent, /Si no eliges ninguna, la app usa la del proveedor/);
   assert.match(el().querySelector('[data-msg="preferred"]').textContent, /Se usará primero la clave de Google/);
   el().querySelector('select[name="preferred"]').value = '';
   el().querySelector('select[name="preferred"]').dispatchEvent(new window.Event('change', { bubbles: true }));
@@ -420,10 +421,36 @@ test('the explanations of the keys and the spending are one tap away in an "i" b
   }
 });
 
-test('the safety advice about a spending limit is still seen in each card without opening anything', async () => {
+test('the safety advice about a spending limit is next to the box of each key', async () => {
   await open({ 'GET /users/ana/ai': stateOf() });
   assert.match(card('openai').querySelector('[data-form="key"]').textContent, /límite de gasto mensual/);
   assert.match(card('openrouter').querySelector('[data-form="key"]').textContent, /límite de crédito/);
   assert.match(card('google').querySelector('[data-form="key"]').textContent, /plan de pago/);
   assert.ok(card('anthropic').querySelector('a[href^="https://platform.claude.com"]'));
+});
+
+test('each provider is a folded row with its state, and one the player opens stays open when the screen is drawn again', async () => {
+  await open({ 'GET /users/ana/ai/openai/models': MODELS, 'GET /users/ana/ai': OWN });
+  assert.deepEqual([...el().querySelectorAll('.ai-provider')].map((c) => c.open), [false, false, false, false]);
+  assert.match(card('openai').querySelector('summary').textContent, /termina en …6789.*gpt-4\.1-mini/s);
+  assert.match(card('google').querySelector('summary').textContent, /Sin clave/);
+  card('openai').open = true;
+  card('openai').dispatchEvent(new window.Event('toggle'));
+  card('openai').querySelector('[data-act="change"]').click(); // draws everything again
+  assert.equal(card('openai').open, true);
+  assert.equal(card('google').open, false);
+});
+
+test('a key that cannot be used opens its row by itself', async () => {
+  await open({ 'GET /users/ana/ai/openai/models': () => json({ detail: 'OpenAI no acepta tu clave' }, 400), 'GET /users/ana/ai': OWN });
+  await settle();
+  assert.equal(card('openai').open, true);
+  assert.match(card('openai').querySelector('[data-msg="openai"]').textContent, /no acepta tu clave/);
+});
+
+test('the breakdown of the spending is folded under its figures', async () => {
+  await open({ 'GET /users/ana/ai/usage': USAGE, 'GET /users/ana/ai': stateOf() });
+  const detail = el().querySelector('[data-spend-detail]');
+  assert.equal(detail.open, false);
+  assert.deepEqual([...detail.querySelectorAll('h4')].map((h) => h.textContent), ['Por función', 'Por modelo', 'Por mes']);
 });

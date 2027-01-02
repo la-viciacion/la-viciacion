@@ -607,4 +607,19 @@ video.gm-trailer, iframe.gm-trailer { cursor: auto; background: #000; }
 .ai-about-list li + li { margin-top: 4px; }
 .ai-about-limit, .ai-about-cost { margin-top: 10px; }
 /* the cards of the keys and the spending are siblings with nothing between them: give each some air */
-.pf-card.ai-locked, .pf-card.ai-provider, .pf-card[data-preferred], .pf-card[data-spend] { margin-bottom: 14px; }
+.pf-card.ai-locked, .pf-card[data-preferred], .pf-card[data-spend] { margin-bottom: 14px; }
+/* each provider is a row with its state; what there is to do with its key is inside */
+.pf-card.ai-provider { margin-bottom: 8px; }
+.ai-provider > summary { display: flex; align-items: center; gap: 12px; min-height: 32px; list-style: none; cursor: pointer; }
+.ai-provider > summary::-webkit-details-marker { display: none; }
+.ai-provider > summary:focus-visible { outline: 2px solid var(--accent-teal); outline-offset: 4px; border-radius: var(--radius-sm); }
+.ai-provider-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ai-provider-name h3 { margin: 0; font-size: 1rem; }
+.ai-provider > .pf-form { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.ai-provider[open] .ai-fold-chevron { transform: rotate(180deg); }
+
+.ai-spend-detail > summary { padding: 10px 0; color: var(--accent-teal); font-weight: 600; cursor: pointer; }
+.ai-spend-detail h4 { margin: 12px 0 4px; font-size: 0.9rem; }
+.ai-spend-list { margin: 0; padding: 0; list-style: none; }
+.ai-spend-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+@media (max-width: 640px) { [data-spend] .pf-stats { grid-template-columns: 1fr 1fr; } }
