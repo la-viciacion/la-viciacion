@@ -91,7 +91,7 @@ test('IA → Avisos con IA has the switch, the test, the provider picker and the
   assert.equal(model.value, ''); // the .env's model, until another is picked
   assert.match(model.options[0].textContent, /Por defecto \(gemini-test\)/);
   assert.deepEqual([...model.options].map((o) => o.value), ['', 'gemini-2.5-flash', 'gemini-2.5-pro']); // asked live to the provider
-  assert.equal(panel().querySelectorAll('input:disabled').length, 2); // the admin keys of OpenAI and Anthropic: nothing to type
+  assert.equal(panel().querySelectorAll('.adm-key').length, 2); // the admin keys of OpenAI and Anthropic: nothing to type
   assert.match(panel().textContent, /Usa Google \(Gemini\) \(gemini-test\)/);
   assert.equal(panel().querySelector('.adm-warn'), null);
 });
@@ -165,16 +165,42 @@ test('saving the AI switch never sends the provider, the key or the model', asyn
   assert.deepEqual(Object.keys(saved.values).filter((key) => /provider|api_key|model/.test(key)), []);
 });
 
+test('the names of the variables are behind the "i", never in the text that is always in sight', async () => {
+  await openSections(['ai', 'aiuses', 'chat', 'guide', 'telegram', 'push', 'mail'], VALUES, { provider: null, model: null }, { ...CHAT, provider: null, model: null }, providersOf(null, []));
+  const text = panel().cloneNode(true);
+  text.querySelectorAll('.pf-info-text, textarea').forEach((el) => el.remove());
+  assert.doesNotMatch(text.textContent, /[A-Z]+_[A-Z_]+|\.env/);
+  assert.equal(panel().querySelector('.adm-set-check .pf-info'), null, 'opening an explanation must not switch anything');
+});
+
+test('the bar to save is there only while something has changed, and discarding goes back to what the server has', async () => {
+  await openSections(['ai', 'aiuses']);
+  const bar = () => panel().querySelector('.adm-save');
+  const general = () => panel().querySelector('[name="ai.enabled"]');
+  const before = general().checked;
+  const toggle = () => { general().checked = !general().checked; general().dispatchEvent(new window.Event('change', { bubbles: true })); };
+  assert.equal(bar().hidden, true);
+  toggle();
+  assert.equal(bar().hidden, false);
+  toggle();
+  assert.equal(bar().hidden, true, 'back as it was: nothing to save');
+  toggle();
+  bar().querySelector('[data-set-act="discard"]').click();
+  await settle();
+  assert.equal(general().checked, before);
+  assert.equal(bar().hidden, true);
+});
+
 test('without a model the page says the AI writes nothing and which one is missing', async () => {
   await openSections(['ai', 'aiuses'], VALUES, { provider: 'google', model: null });
-  assert.match(panel().querySelector('.adm-warn').textContent, /Falta un modelo \(GOOGLE_AI_MODEL en el \.env, o elígelo aquí\)/);
+  assert.match(panel().querySelector('.adm-warn').textContent, /^Falta el modelo.*GOOGLE_AI_MODEL en el \.env, o elígelo aquí/);
   assert.equal(panel().querySelectorAll('.adm-warn').length, 1); // said once, not once per card
 });
 
 test('Canales holds Telegram, the app notices (with their contact and keys) and the mail, each in one card', async () => {
   await openSections(['telegram', 'push', 'mail']);
   assert.equal(panel().querySelectorAll('.adm-set-card').length, 3);
-  assert.equal(panel().querySelectorAll('input[disabled]').length, 3); // the bot's token and two ids, read only
+  assert.equal(panel().querySelectorAll('.adm-key').length, 3); // the bot's token and two ids, read only
   assert.ok(panel().querySelector('[data-set-act="test"]'));
   assert.equal(panel().querySelector('[name="push.enabled"]').type, 'checkbox');
   assert.ok(panel().querySelector('[name="push.contact"]'));
@@ -236,12 +262,12 @@ test('the chat card says why the players do not have the button', async () => {
   await openWithChat({ ...VALUES, 'chat.enabled': false });
   assert.match(state(), /No disponible: el chat está apagado/);
   await openWithChat(VALUES, { ...CHAT, provider: null, model: null, own_model: false }, providersOf(null, []));
-  assert.match(state(), /falta OPENAI_AI_API_KEY o GOOGLE_AI_API_KEY o ANTHROPIC_AI_API_KEY o OPENROUTER_AI_API_KEY/);
+  assert.match(state(), /falta la clave de un proveedor/);
   assert.match(chatCard().querySelector('.adm-warn').textContent, /proveedor de los avisos \(o el que elijas aquí\)/);
   assert.equal(chatCard().querySelector('select'), null);
   assert.equal(chatCard().querySelector('[data-set-act="test-chat"]').disabled, true);
   await openWithChat(VALUES, { ...CHAT, provider: 'google', model: null, own_model: false });
-  assert.match(state(), /falta un modelo \(GOOGLE_AI_MODEL en el \.env, o elígelo aquí\)/);
+  assert.match(state(), /falta el modelo/);
 });
 
 test('switching the chat off is saved like any other switch and touches nothing else', async () => {
@@ -380,7 +406,7 @@ test('the guide card says why the players do not have it', async () => {
   await openWithGuide({ ...VALUES, 'guide.enabled': false });
   assert.match(guideCard().querySelector('.adm-guide-state').textContent, /No disponible: la guía está apagada/);
   await openWithGuide(VALUES, { ...GUIDE, provider: null, model: null });
-  assert.match(guideCard().querySelector('.adm-guide-state').textContent, /falta OPENAI_AI_API_KEY o GOOGLE_AI_API_KEY o ANTHROPIC_AI_API_KEY o OPENROUTER_AI_API_KEY/);
+  assert.match(guideCard().querySelector('.adm-guide-state').textContent, /falta la clave de un proveedor/);
   assert.equal(guideCard().querySelector('[data-set-act="test-guide"]').disabled, true);
 });
 

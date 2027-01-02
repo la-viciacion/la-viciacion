@@ -4,6 +4,11 @@
   /* under 16px Safari zooms the whole page into the field when it gets the focus */
   input:not([type="checkbox"], [type="radio"]), select, textarea { font-size: 16px !important; }
   input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; flex: none; }
+  .adm-set-check input[type="checkbox"] { width: 44px; height: 26px; }
+  .adm-set-check input[type="checkbox"]::after { width: 20px; height: 20px; }
+  .adm-set-check input[type="checkbox"]:checked::after { transform: translateX(18px); }
+  .adm-ai-prompt, .adm-ai-fragment, .adm-ai-fragment .adm-ai-prompt { margin-left: 56px; }
+  .adm-ai-fragment, .adm-ai-fragment .adm-ai-prompt { margin-left: 0; }
 
   /* nothing to tap is smaller than a fingertip */
   .pf-season-badge, .gc-toggle { min-height: 40px; padding-inline: 14px; }

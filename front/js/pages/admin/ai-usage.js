@@ -6,7 +6,7 @@ import { ALL, money, monthChoices, monthLabel, reconcile, selection, share } fro
 import { html, mount } from '../../lib/html.js';
 import { renderCalls } from './ai-calls.js';
 import { render as renderSettings } from './settings.js';
-import { statTile, errorState } from './components.js';
+import { errorState, figuresTable, statTile } from './components.js';
 import { cardTitle } from '../../ui/info-tip.js';
 
 // What differs between the providers: the key that lets the API ask them, who has it and what to tell about their bill
@@ -24,14 +24,6 @@ const BILLED = [
 ];
 
 const bar = (value, max) => html`<div class="adm-progress"><div style="width:${share(value, max)}%"></div></div>`;
-
-function tableView(headers, rows) {
-  return html`
-    <div class="adm-table-wrap"><table class="adm-table">
-      <thead><tr>${headers.map((h) => html`<th>${h}</th>`)}</tr></thead>
-      <tbody>${rows}</tbody>
-    </table></div>`;
-}
 
 /** The block of one provider: what it has billed, its own period selector and its own Actualizar. A failure shows only here. */
 function billedBlock(target, { provider, name, variable, always, missing, about }) {
@@ -55,26 +47,21 @@ function billedBlock(target, { provider, name, variable, always, missing, about 
       ${month === ALL ? html`
         <section class="adm-set-card">
           ${cardTitle('Por mes', html`<strong>Facturado</strong> es lo que cobra ${name}. <strong>Estimado</strong> es lo que la app calcula que ha gastado la clave del grupo en ${name} (los tokens de cada llamada por el precio de su modelo). <strong>Sin explicar</strong> es la resta: si es grande y positiva, hay gasto que la app no ha visto (otro uso de la misma cuenta, o un precio que ha cambiado). El mes en curso suele no cuadrar del todo: ${name} tarda un rato en facturar. Lo que cada jugador paga con su propia clave no está aquí: va a su cuenta.`)}
-          ${tableView(['Mes', 'Facturado', 'Estimado', 'Sin explicar', ''], compared.length
-            ? compared.map((c) => html`
-                <tr><td>${monthLabel(c.month)}</td><td>${cost(c.billed)}</td><td>${cost(c.estimated)}</td><td>${cost(c.difference)}</td>
-                <td style="width:25%">${bar(c.billed, Math.max(...compared.map((x) => x.billed)))}</td></tr>`)
-            : data.months.slice().reverse().map((m) => html`
-                <tr><td>${monthLabel(m.month)}</td><td>${cost(m.total)}</td><td>—</td><td>—</td><td style="width:25%">${bar(m.total, Math.max(...data.months.map((x) => x.total)))}</td></tr>`))}
+          ${figuresTable(['Mes', 'Facturado', 'Estimado', 'Sin explicar', ''], compared.length
+            ? compared.map((c) => [monthLabel(c.month), cost(c.billed), cost(c.estimated), cost(c.difference), bar(c.billed, Math.max(...compared.map((x) => x.billed)))])
+            : data.months.slice().reverse().map((m) => [monthLabel(m.month), cost(m.total), '—', '—', bar(m.total, Math.max(...data.months.map((x) => x.total)))]))}
         </section>` : ''}
       <section class="adm-set-card">
         <h3>Por concepto</h3>
         ${shown.items.length
-          ? tableView(['Concepto', 'Gasto', ''], shown.items.map((item) => html`
-              <tr><td>${item.name}</td><td>${cost(item.amount)}</td><td style="width:35%">${bar(item.amount, top)}</td></tr>`))
+          ? figuresTable(['Concepto', 'Gasto', ''], shown.items.map((item) => [item.name, cost(item.amount), bar(item.amount, top)]))
           : html`<div class="adm-sub">Sin gasto.</div>`}
       </section>
       ${month === ALL ? '' : html`
         <section class="adm-set-card">
           <h3>Por día</h3>
           ${shown.days.length
-            ? tableView(['Día', 'Gasto', ''], shown.days.map((d) => html`
-                <tr><td>${d.date}</td><td>${cost(d.total)}</td><td style="width:35%">${bar(d.total, topDay)}</td></tr>`))
+            ? figuresTable(['Día', 'Gasto', ''], shown.days.map((d) => [d.date, cost(d.total), bar(d.total, topDay)]))
             : html`<div class="adm-sub">Sin gasto.</div>`}
         </section>`}`;
   }

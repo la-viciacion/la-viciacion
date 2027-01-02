@@ -1,17 +1,21 @@
 // Admin panel (admins only). All data goes through /api/v1/manage/*, which the
 // API restricts to admins. A sidebar (nav.js) picks the section, whose address is
-// #/admin/<section>; one generic controller renders the toolbar, table and pager of
+// #/admin/<section>; on a phone there is no sidebar: the home page lists every tab, and a tab is a screen with the way
+// back to that list (the sidebar or the list is a matter of CSS: both are drawn). One generic controller renders the toolbar, table and pager of
 // a data section, described in entities.js, and custom sections draw themselves.
 import { api } from '../../lib/api.js';
 import { append, html, mount } from '../../lib/html.js';
 import { loadPlatforms } from '../../lib/platforms.js';
+import { iconChevron } from '../../ui/icons.js';
+import { infoTip } from '../../ui/info-tip.js';
+import { closeAllModals } from '../../ui/modal.js';
 import { toast } from '../../ui/toast.js';
 import { errorState, store } from './components.js';
 import { bulkBarView, openBulkEdit, refreshBulk, selectAllMatching } from './bulk.js';
 import { deleteRow, pickGame, showGamePeople } from './dialogs.js';
 import { ENTITIES, TABS } from './entities.js';
 import { openCreateForm, openForm } from './form.js';
-import { SECTIONS, TAB_IDS, hashFor, sectionOf, tabFromHash } from './nav.js';
+import { HOME, SECTIONS, TAB_IDS, hashFor, sectionOf, tabFromHash } from './nav.js';
 
 export const active = 'admin';
 export const mainClass = 'admin-main';
@@ -21,7 +25,8 @@ const PAGE = 25;
 
 const state = Object.fromEntries(TABS.map((t) => [t, { filters: {}, search: '', offset: 0, data: null, selected: new Set(), selectedFor: null, sort: ENTITIES[t].defaultSort ? { ...ENTITIES[t].defaultSort } : null }]));
 let root;
-let current = 'home';
+let current = HOME;
+let fromRow = false; // the tab being opened was picked in the phone's list
 const lastTab = new Map(); // section -> the tab it was left on
 let searchTimer;
 
@@ -85,23 +90,32 @@ function navView() {
   return SECTIONS.map((section, i) => html`<button class="adm-nav-item" data-section="${i}">${section.label}</button>`);
 }
 
+// Phones: every tab of every section in sight, under the name of its section
+function listView() {
+  return SECTIONS.filter((section) => section.tabs[0] !== HOME).map((section) => html`
+    <section class="adm-list-group">
+      <h2><span aria-hidden="true">${section.icon()}</span>${section.label}</h2>
+      <div>${section.tabs.map((tab) => html`<a class="adm-list-item" href="${hashFor(tab)}">${ENTITIES[tab].label}</a>`)}</div>
+    </section>`);
+}
+
 function drawLayout() {
   mount(root, html`
     <div class="adm-shell">
       <aside class="adm-side">
-        <button class="adm-side-toggle" data-act="toggle-nav" aria-expanded="false">
-          <span class="adm-side-burger" aria-hidden="true"></span>
-          <span class="adm-side-text"><strong id="admNavCurrent"></strong></span>
-          <span class="adm-side-caret" aria-hidden="true"></span>
-        </button>
         <nav class="adm-nav" aria-label="Secciones del panel">${navView()}</nav>
       </aside>
       <section class="adm-content">
+        <a class="pf-set-back adm-back" href="${hashFor(HOME)}"><span aria-hidden="true">${iconChevron()}</span>Panel</a>
         <header class="adm-page-head">
-          <h1 class="adm-title" id="admTitle"></h1>
+          <div class="pf-info-head">
+            <h1 class="adm-title" id="admTitle" tabindex="-1"></h1>
+            <div class="adm-on-phone" id="admTip"></div>
+          </div>
           <p class="adm-desc" id="admDesc"></p>
         </header>
         <div class="adm-tabs" id="admTabs" role="tablist"></div>
+        <nav class="adm-sections" id="admList" aria-label="Secciones del panel">${listView()}</nav>
         <div id="admPanel"></div>
       </section>
     </div>`);
@@ -110,9 +124,15 @@ function drawLayout() {
 
 function drawHeading() {
   const section = sectionOf(current);
-  document.getElementById('admTitle').textContent = section.label;
-  document.getElementById('admDesc').textContent = ENTITIES[current].description || '';
-  document.getElementById('admNavCurrent').textContent = section.label;
+  const home = current === HOME;
+  // the sidebar and the tabs say where one is on a computer; on a phone only the title does
+  mount(document.getElementById('admTitle'), html`<span class="adm-on-wide">${section.label}</span><span class="adm-on-phone">${home ? 'Panel' : ENTITIES[current].label}</span>`);
+  root.querySelector('.adm-back').hidden = home;
+  document.getElementById('admList').hidden = !home;
+  // a phone has no room for the description over the data: it goes behind an "i"
+  const description = ENTITIES[current].description || '';
+  document.getElementById('admDesc').textContent = description;
+  mount(document.getElementById('admTip'), home || !description ? html`` : infoTip(description));
   const tabs = document.getElementById('admTabs');
   tabs.hidden = section.tabs.length < 2;
   mount(tabs, html`${section.tabs.map((t) => html`<button class="adm-tab ${t === current ? 'active' : ''}" role="tab" aria-selected="${String(t === current)}" data-tab="${t}">${tabLabel(t)}</button>`)}`);
@@ -126,18 +146,32 @@ function drawHeading() {
 
 // Moving inside the panel adds a history entry without a hashchange, so the page is not rebuilt.
 function setTab(tab) {
+  if (location.hash !== hashFor(tab)) history.pushState(null, '', hashFor(tab));
+  window.scrollTo(0, 0);
+  return showTab(tab);
+}
+
+function showTab(tab) {
+  clearTimeout(searchTimer);
+  closeMenus();
   current = tab;
   lastTab.set(sectionOf(tab), tab);
-  if (location.hash !== hashFor(tab)) history.pushState(null, '', hashFor(tab));
   drawHeading();
-  closeNav();
-  window.scrollTo(0, 0);
   return load();
 }
 
-function closeNav() {
-  root.querySelector('.adm-side')?.classList.remove('open');
-  root.querySelector('.adm-side-toggle')?.setAttribute('aria-expanded', 'false');
+/** The list of the phone, "Panel" and the phone's own back change the address: the panel moves without being rebuilt. */
+export function follow(hash) {
+  if (!/^#\/admin(\/|$)/.test(hash) || !root?.querySelector('.adm-shell')) return false;
+  const from = current;
+  const tab = tabFromHash(hash, TAB_IDS);
+  if (fromRow) history.replaceState({ ...history.state, fromList: true }, '');
+  fromRow = false;
+  closeAllModals();
+  showTab(tab);
+  if (tab === HOME) root.querySelector(`#admList [href="${hashFor(from)}"]`)?.focus({ preventScroll: true });
+  else document.getElementById('admTitle').focus({ preventScroll: true });
+  return true;
 }
 
 // Row menus ("⋯") are placed over the page, since the table scrolls on its own.
@@ -244,6 +278,15 @@ function companionView(entity, st) {
     ${st.companionFailed ? html`<div class="adm-error">No se han podido cargar.</div>` : tableView(other, items, true)}`;
 }
 
+// The cards of a phone have no headers to sort by: the same orders, in a select
+function phoneOrderView(entity, st) {
+  const options = entity.columns.filter((c) => c.sort).flatMap((c) => [[`${c.sort}:asc`, `${c.label} ▲`], [`${c.sort}:desc`, `${c.label} ▼`]]);
+  return options.length ? html`
+    <select class="adm-input adm-on-phone" data-order aria-label="Orden">
+      ${options.map(([value, label]) => html`<option value="${value}" ${value === `${st.sort?.key}:${st.sort?.dir}` ? html`selected` : ''}>Orden: ${label}</option>`)}
+    </select>` : '';
+}
+
 function toolbarView(entity, st) {
   const f = st.filters;
   return html`
@@ -264,6 +307,7 @@ function toolbarView(entity, st) {
         <select class="adm-input" data-order aria-label="Orden">
           ${entity.orders.map(([value, label]) => html`<option value="${value}" ${value === `${st.sort?.key}:${st.sort?.dir}` ? html`selected` : ''}>${label}</option>`)}
         </select>` : ''}
+      ${entity.orders ? '' : phoneOrderView(entity, st)}
       ${(entity.selects || []).map((s) => html`
         <select class="adm-input" data-filter="${s.key}" aria-label="${s.label}">
           ${(typeof s.options === 'function' ? s.options() : s.options).map(([value, label]) => html`<option value="${value}" ${(f[s.key] || '') === value ? html`selected` : ''}>${label}</option>`)}
@@ -282,9 +326,15 @@ function toolbarView(entity, st) {
 
 function rowView(entity, r, i, companion = false, ticked = null) {
   const mark = companion ? html` data-c="1"` : ''; // a row of the companion table: its buttons act on that entity
-  const cells = entity.columns.map((c, col) => (c.filter
-    ? html`<td><button class="adm-link" data-act="cell-filter" data-col="${col}" data-i="${i}"${mark} title="Filtrar">${c.render(r)}</button></td>`
-    : html`<td>${c.render(r)}</td>`));
+  // on a phone a row is a card: one column is its title, the others carry their own name and the empty ones are left out
+  const title = Math.max(0, entity.columns.findIndex((c) => c.card === 'title'));
+  const cells = entity.columns.map((c, col) => {
+    const value = c.render(r);
+    const role = col === title ? 'adm-c-title' : value === '' || value === '—' ? 'adm-c-empty' : c.card ? `adm-c-${c.card}` : '';
+    return html`<td class="${role}" data-label="${c.label}">${c.filter
+      ? html`<button class="adm-link" data-act="cell-filter" data-col="${col}" data-i="${i}"${mark} title="Filtrar">${value}</button>`
+      : value}</td>`;
+  });
   const extras = (entity.actions || []).map((a, index) => (!a.show || a.show(r)
     ? html`<button class="adm-menu-item" data-act="row-action" data-a="${index}" data-i="${i}"${mark}>${a.label}</button>`
     : ''));
@@ -293,7 +343,7 @@ function rowView(entity, r, i, companion = false, ticked = null) {
     <tr>
       ${ticked === null ? '' : html`<td class="adm-tick"><input type="checkbox" data-tick="${i}" aria-label="Seleccionar" ${ticked ? html`checked` : ''} /></td>`}
       ${cells}
-      <td>
+      <td class="adm-c-actions">
         <div class="adm-row-actions">
           ${entity.readOnly ? '' : html`<button class="adm-btn sm" data-act="edit" data-i="${i}"${mark}>Editar</button>`}
           ${extras.some((x) => x !== '') ? html`
@@ -342,9 +392,9 @@ function tableView(entity, items, companion, st) {
   const ticked = ticks ? items.filter((r) => st.selected.has(r.id)).length : 0;
   return html`
     <div class="adm-table-wrap">
-      <table class="adm-table">
+      <table class="adm-table adm-cards ${entity.readOnly ? 'adm-cards-ro' : ''}">
         <thead><tr>
-          ${ticks ? html`<th class="adm-tick"><input type="checkbox" id="admBulkAll" aria-label="Seleccionar las de esta página" ${items.length && ticked === items.length ? html`checked` : ''} /></th>` : ''}
+          ${ticks ? html`<th class="adm-tick"><input type="checkbox" id="admBulkAll" aria-label="Seleccionar las de esta página" ${items.length && ticked === items.length ? html`checked` : ''} /><label class="adm-on-phone" for="admBulkAll">Seleccionar las de esta página</label></th>` : ''}
           ${entity.columns.map((c) => headerView(c, st))}<th></th></tr></thead>
         <tbody>${items.map((r, i) => rowView(entity, r, i, companion, ticks && st.selected.has(r.id)))}</tbody>
       </table>
@@ -400,6 +450,12 @@ async function onClick(e) {
     return toggleMenu(summary.parentElement);
   }
   closeMenus();
+  if (e.target.closest('.adm-list-item')) fromRow = !(e.ctrlKey || e.metaKey || e.shiftKey); // those open it somewhere else
+  // coming from the list, "Panel" is the same as the phone's back: the history does not grow with each visit
+  if (e.target.closest('.adm-back') && history.state?.fromList) {
+    e.preventDefault();
+    return history.back();
+  }
   const tabButton = e.target.closest('[data-tab]');
   if (tabButton) return setTab(tabButton.dataset.tab);
   const sectionButton = e.target.closest('[data-section]');
@@ -416,11 +472,6 @@ async function onClick(e) {
   const row = button.dataset.i != null ? (button.dataset.c ? state[entity.companion] : st).data?.items?.[Number(button.dataset.i)] : null;
   try {
     switch (button.dataset.act) {
-      case 'toggle-nav': {
-        const open = root.querySelector('.adm-side').classList.toggle('open');
-        button.setAttribute('aria-expanded', String(open));
-        return;
-      }
       case 'sort': {
         const key = button.dataset.key;
         st.sort = { key, dir: st.sort?.key === key && st.sort.dir === 'asc' ? 'desc' : 'asc' };

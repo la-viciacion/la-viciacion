@@ -6,7 +6,7 @@ import { gap, isEmpty, parseAmount, realBalance } from '../../lib/ai-wallet.js';
 import { money } from '../../lib/ai-usage.js';
 import { html, mount } from '../../lib/html.js';
 import { toast } from '../../ui/toast.js';
-import { badge, errorState, statTile } from './components.js';
+import { badge, errorState, statTile, figureCells, figuresTable } from './components.js';
 import { cardTitle } from '../../ui/info-tip.js';
 
 const OPENAI_KEY = 'lv.ai.openaiBalance';
@@ -15,22 +15,16 @@ const remember = (value) => { try { localStorage.setItem(OPENAI_KEY, value); } c
 
 const day = (iso) => new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
 
+const PLAYER_HEADERS = ['Jugador', 'Última aportación', 'Gastado', 'Saldo'];
 const playerRow = (p) => html`
-  <tr data-user="${p.user_id}">
-    <td>${p.name}${p.is_active ? '' : html` ${badge('Inactivo', 'gray')}`}</td>
-    <td>${p.last_contribution ? day(p.last_contribution) : html`<span class="adm-sub">Nunca</span>`}</td>
-    <td>${money(p.spent)}</td>
-    <td class="${isEmpty(p.balance) ? 'adm-neg' : ''}">${money(p.balance)} ${isEmpty(p.balance) ? badge(p.balance < 0 ? 'En negativo' : 'Sin saldo', 'red') : ''}</td>
-  </tr>`;
+  <tr data-user="${p.user_id}">${figureCells(PLAYER_HEADERS, [
+    html`<span>${p.name}${p.is_active ? '' : html` ${badge('Inactivo', 'gray')}`}</span>`,
+    p.last_contribution ? day(p.last_contribution) : html`<span class="adm-sub">Nunca</span>`,
+    money(p.spent),
+    isEmpty(p.balance) ? html`<span class="adm-neg">${money(p.balance)} ${badge(p.balance < 0 ? 'En negativo' : 'Sin saldo', 'red')}</span>` : money(p.balance),
+  ])}</tr>`;
 
-const entryRow = (e) => html`
-  <tr>
-    <td>${day(e.created_at)}</td>
-    <td>${e.name ?? 'Cuenta borrada'}</td>
-    <td>${money(e.usd)}</td>
-    <td>${e.note ?? ''}</td>
-    <td>${e.by ?? ''}</td>
-  </tr>`;
+const entryRow = (e) => [day(e.created_at), e.name ?? 'Cuenta borrada', money(e.usd), e.note ?? '', e.by ?? ''];
 
 // The accounts the providers report by themselves (OpenRouter), each with its error if it failed
 const balancesView = (balances) => (balances.length
@@ -85,18 +79,12 @@ function view(data, balances) {
 
       ${cardTitle('Saldo de cada jugador', html`Aportado menos gastado de la clave del grupo desde que empezó el monedero. Cada jugador empieza con 0 y no puede usar la clave del grupo hasta que le anotes una aportación; en rojo, quien ya no puede. La fecha es la de su última aportación (todas están en «Últimas aportaciones»).`)}
       ${data.players.length
-        ? html`<div class="adm-table-wrap"><table class="adm-table">
-            <thead><tr><th>Jugador</th><th>Última aportación</th><th>Gastado</th><th>Saldo</th></tr></thead>
-            <tbody>${data.players.map(playerRow)}</tbody>
-          </table></div>`
+        ? figuresTable(PLAYER_HEADERS, data.players.map(playerRow))
         : html`<div class="adm-sub">No hay jugadores.</div>`}
 
       ${cardTitle('Últimas aportaciones', html`Las 50 más recientes, con quién las anotó. Una devolución o corrección sale con signo menos.`)}
       ${data.entries.length
-        ? html`<div class="adm-table-wrap"><table class="adm-table">
-            <thead><tr><th>Fecha</th><th>Jugador</th><th>Importe</th><th>Nota</th><th>Anotada por</th></tr></thead>
-            <tbody>${data.entries.map(entryRow)}</tbody>
-          </table></div>`
+        ? figuresTable(['Fecha', 'Jugador', 'Importe', 'Nota', 'Anotada por'], data.entries.map(entryRow))
         : html`<div class="adm-sub">Todavía no hay ninguna.</div>`}
     </section>`;
 }

@@ -4,7 +4,7 @@ import { api } from '../../lib/api.js';
 import { html, mount } from '../../lib/html.js';
 import { WINDOWS, axisTicks, axisTime, last, linePoints, peak } from '../../lib/server.js';
 import { count, duration, errorRate, memory, perMinute, shortRoute } from '../../lib/performance.js';
-import { statTile, errorState } from './components.js';
+import { errorState, figuresTable, statTile } from './components.js';
 import { cardTitle } from '../../ui/info-tip.js';
 
 const WIDTH = 300;
@@ -35,12 +35,9 @@ const chart = (title, label, points, range, format) => {
 const routeTable = (title, rows) => html`
   <section class="adm-set-card">
     ${cardTitle(title, html`Solo las rutas con al menos 3 peticiones en el periodo; la sonda keepalive del healthcheck no cuenta. El tiempo es el percentil 95: el 95 % de las peticiones tarda menos que eso, estimado a partir de los tramos del histograma.`)}
-    <div class="adm-table-wrap"><table class="adm-table">
-      <thead><tr><th>Ruta</th><th>Peticiones</th><th>p95</th><th>Errores 5xx</th></tr></thead>
-      <tbody>${rows.length
-        ? rows.map((r) => html`<tr><td><code>${r.method} ${shortRoute(r.route)}</code></td><td>${count(r.requests)}</td><td>${duration(r.p95)}</td><td>${r.errors ? count(r.errors) : '—'}</td></tr>`)
-        : html`<tr><td colspan="4">Aún no hay rutas con peticiones suficientes.</td></tr>`}</tbody>
-    </table></div>
+    ${rows.length
+      ? figuresTable(['Ruta', 'Peticiones', 'p95', 'Errores 5xx'], rows.map((r) => [html`<code>${r.method} ${shortRoute(r.route)}</code>`, count(r.requests), duration(r.p95), r.errors ? count(r.errors) : '—']))
+      : html`<div class="adm-sub">Aún no hay rutas con peticiones suficientes.</div>`}
   </section>`;
 
 function view(data, range) {

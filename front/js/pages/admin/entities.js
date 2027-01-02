@@ -73,7 +73,7 @@ const kindBadges = (r) => {
 };
 
 const userColumn = { label: 'Usuario', sort: 'user', render: (r) => r.user || r.user_id, filter: (r) => ({ user_id: r.user_id }) };
-const gameColumn = { label: 'Juego', sort: 'game', render: (r) => r.game || r.game_id, filter: (r) => ({ game_id: r.game_id, game_name: r.game }) };
+const gameColumn = { label: 'Juego', card: 'title', sort: 'game', render: (r) => r.game || r.game_id, filter: (r) => ({ game_id: r.game_id, game_name: r.game }) };
 
 export const ENTITIES = {
   users: {
@@ -449,7 +449,7 @@ export const ENTITIES = {
       { label: 'Propuesta por', render: (r) => r.proposer?.name ?? '—' },
       { label: 'Estado', render: (r) => ({ pending: badge('Esperando', 'orange'), approved: badge('Aprobada', 'green'), rejected: badge('Rechazada', 'gray') })[r.status] },
       { label: 'Cuándo', render: (r) => formatTimestamp(r.created_at) },
-      { label: 'Decisión', render: (r) => (r.status === 'pending' ? '—' : html`${r.decided_by ?? '—'}${r.decision_note ? html`<div class="adm-sub">${r.decision_note}</div>` : ''}`) },
+      { label: 'Decisión', card: 'full', render: (r) => (r.status === 'pending' ? '—' : html`${r.decided_by ?? '—'}${r.decision_note ? html`<div class="adm-sub">${r.decision_note}</div>` : ''}`) },
     ],
     actions: [
       { label: 'Aprobar y lanzar…', show: (r) => r.status === 'pending', run: (r, admin) => approveProposal(r, admin) },
@@ -470,6 +470,7 @@ export const ENTITIES = {
       { label: 'Encuesta', render: (r) => html`<strong>${r.question}</strong><div class="adm-sub">${r.multiple ? 'Varias respuestas' : 'Una respuesta'}${r.allow_adding_options ? ' · el grupo puede añadir opciones' : ''} · ${r.voters} ${r.voters === 1 ? 'votante' : 'votantes'}</div>` },
       {
         label: 'Resultado',
+        card: 'full',
         render: (r) => html`<ul class="adm-list">${r.options.map((o, i) => html`<li>${r.winners.includes(i) ? '🏆 ' : ''}${o.text} <span class="adm-sub">· ${o.votes} ${o.votes === 1 ? 'voto' : 'votos'}</span>${o.voters.length ? html`<div class="adm-sub">${o.voters.map((v) => v.name ?? 'sin cuenta').join(', ')}</div>` : ''}</li>`)}</ul>`,
       },
       {
@@ -517,7 +518,7 @@ export const ENTITIES = {
           : html`Cada mes, desde ${formatDate(r.first_month)}`),
       },
       { label: 'Estado', render: (r) => html`${r.active ? badge('Activo', 'green') : badge('Parado', 'gray')}${r.participation === 'opt_in' ? badge('Voluntario', 'ink') : ''}${r.announce ? badge('Avisa', 'orange') : ''}` },
-      { label: 'Último mes', render: (r) => (r.last_status ? html`<div class="adm-sub">${r.last_status}</div>` : '—') },
+      { label: 'Último mes', card: 'full', render: (r) => (r.last_status ? html`<div class="adm-sub">${r.last_status}</div>` : '—') },
     ],
     fields: [
       { key: 'label', label: 'Nombre', type: 'text', required: true },
@@ -539,8 +540,8 @@ export const ENTITIES = {
     endpoint: '/manage/achievements',
     paged: false,
     columns: [
-      { label: 'Imagen', render: (r) => (r.has_image ? html`<img class="adm-ach" src="/api/v1/utils/achievement-image/${r.key}?v=${Date.now()}" alt="" />` : '—') },
-      { label: 'Logro', render: (r) => html`<strong>${r.title}</strong><div class="adm-sub">${r.key}</div>` },
+      { label: 'Imagen', card: 'image', render: (r) => (r.has_image ? html`<img class="adm-ach" src="/api/v1/utils/achievement-image/${r.key}?v=${Date.now()}" alt="" />` : '—') },
+      { label: 'Logro', card: 'title', render: (r) => html`<strong>${r.title}</strong><div class="adm-sub">${r.key}</div>` },
       { label: 'Estado', render: (r) => (r.active ? badge('Activo', 'green') : badge('Inactivo', 'orange')) },
       { label: 'Tipo', render: kindBadges },
       { label: 'Desde', render: (r) => r.valid_from_season },
@@ -587,12 +588,13 @@ export const ENTITIES = {
       userColumn,
       {
         label: 'Logro',
+        card: 'title',
         sort: 'achievement',
         render: (r) => html`<strong>${r.title || r.key}</strong><div class="adm-sub">${r.key}</div>`,
         filter: (r) => ({ achievement_id: String(r.achievement_id) }),
       },
       { label: 'Tipo', render: kindBadges },
-      { ...gameColumn, render: (r) => r.game || '—', filter: (r) => (r.game_id ? { game_id: r.game_id, game_name: r.game } : {}) },
+      { ...gameColumn, card: null, render: (r) => r.game || '—', filter: (r) => (r.game_id ? { game_id: r.game_id, game_name: r.game } : {}) },
       { label: 'Fecha', sort: 'date', render: (r) => html`<span class="adm-nowrap">${formatDate(r.date)}</span>` },
       { label: 'Temp.', sort: 'season', render: (r) => r.season ?? '—' },
     ],
@@ -621,9 +623,10 @@ ENTITIES.audit = {
   columns: [
     { label: 'Cuándo', render: (r) => formatTimestamp(r.created_at) },
     { label: 'Usuario', render: (r) => r.username },
-    { label: 'Acción', render: (r) => html`<strong>${describe(r)}</strong><div class="adm-sub">${r.method} ${r.path.replace(/^.*?\/manage/, '')}</div>` },
+    { label: 'Acción', card: 'title', render: (r) => html`<strong>${describe(r)}</strong><div class="adm-sub">${r.method} ${r.path.replace(/^.*?\/manage/, '')}</div>` },
     {
       label: 'Detalle',
+      card: 'full',
       render: (r) => {
         const parts = detailParts(r);
         return parts.length

@@ -22,3 +22,14 @@ export const seasonYears = () => Array.from({ length: new Date().getFullYear() -
 
 /** Runs in the admin panel state: users (for selects) loaded once at start. */
 export const store = { users: [], achievements: [], me: null };
+
+/** The cells of a row of figures, each with the name of its column: on a phone the row is a card that says it (admin.css). The
+ * first one is its title and a column without a name (a bar) takes the whole line. */
+export const figureCells = (headers, values) => values.map((value, i) => html`<td class="${i === 0 ? 'adm-c-title' : value === '' || value === '—' ? 'adm-c-empty' : headers[i] ? '' : 'adm-c-full'}" data-label="${headers[i]}">${value}</td>`);
+
+/** A read-only table of figures: `rows` are <tr> made with figureCells, or lists of values. */
+export const figuresTable = (headers, rows) => html`
+  <div class="adm-table-wrap"><table class="adm-table adm-cards adm-figures">
+    <thead><tr>${headers.map((h) => html`<th>${h}</th>`)}</tr></thead>
+    <tbody>${rows.map((row) => (Array.isArray(row) ? html`<tr>${figureCells(headers, row)}</tr>` : row))}</tbody>
+  </table></div>`;
