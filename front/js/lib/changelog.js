@@ -22,6 +22,15 @@ export const KINDS = {
 
 export const CHANGELOG = [
   {
+    version: '2.55', date: '2027-01-02',
+    title: 'El timer, sin paradas por accidente',
+    items: [
+      ['better', 'La barra del timer que salía en todas las páginas desaparece: era fácil pulsar Detener sin querer. Ahora un timer se detiene solo desde Inicio.'],
+      ['better', 'En el móvil, con un timer en marcha, el botón central late en verde y dice «Jugando». Púlsalo desde cualquier página para ir a tu timer.'],
+      ['fix', 'En pantallas pequeñas, las ventanas largas, como la de la sesión manual, ya no dejan sus botones fuera de la vista.'],
+    ],
+  },
+  {
     version: '2.54', date: '2027-01-02',
     title: 'Un botón para jugar, siempre a mano',
     items: [
