@@ -43,7 +43,7 @@
     Con **Puntuar** (o **Cambiar nota**) en la lista de tus juegos del perfil o en la página del juego, o al completarlo. La nota va de 1 a 100, una por juego, y puedes cambiarla o quitarla cuando quieras. Más en [Inicio](sesiones.md#puntuar-y-abandonar).
 
 ??? question "¿Qué es completar un juego? ¿Puedo deshacerlo?"
-    Es marcar que has terminado un juego esta temporada, con **Marcar como completado** al desplegar el juego en **Inicio** o con **Marcar completado** en tu perfil. Si te equivocas, en **Perfil → Mis juegos** puedes **Cambiar fecha** o **Desmarcar**, mientras la temporada siga abierta. Más en [Inicio](sesiones.md#completar-un-juego).
+    Es marcar que has terminado un juego esta temporada, con **Marcar como completado** al desplegar el juego en **Inicio** o con **Marcar completado** en tu perfil. Si te equivocas, en **Perfil → Mis juegos** pulsa **Completado** para cambiar la fecha o desmarcarlo, mientras la temporada siga abierta. Más en [Inicio](sesiones.md#completar-un-juego).
 
 ??? question "¿Puedo marcar un juego como abandonado?"
     Sí, con **Abandonar** en tu perfil (y **Retomar** para deshacerlo), solo para juegos de la temporada en curso. No cambia tus totales. Más en [Inicio](sesiones.md#puntuar-y-abandonar).
@@ -86,7 +86,7 @@
     Sí: **Perfil → Ajustes → Cuenta → Descargar mis datos** te da un `.json` con tus sesiones, biblioteca, notas, lista de deseados y logros.
 
 ??? question "¿Qué pasa el 1 de enero?"
-    Empieza una temporada nueva: tus cifras, rankings y logros de temporada vuelven a cero. Tu historial y las temporadas anteriores se conservan, y puedes consultarlas con las pastillas de temporada. Hasta el **5 de enero** aún puedes corregir las sesiones y completar los juegos de la temporada que acaba de terminar; después queda cerrada.
+    Empieza una temporada nueva: tus cifras, rankings y logros de temporada vuelven a cero. Tu historial y las temporadas anteriores se conservan, y puedes consultarlas con las pastillas de temporada. Hasta el **5 de enero** aún puedes corregir las sesiones de la temporada que acaba de terminar; después queda cerrada. Sus juegos ya no se pueden marcar como completados: hazlo antes de que acabe el año.
 
 ??? question "¿Hay easter eggs?"
     La app esconde alguno. No te diremos cuántos ni dónde: ¡a descubrirlos!

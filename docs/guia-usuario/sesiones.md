@@ -80,9 +80,10 @@ Al pulsar **Marcar como completado** en el juego desplegado se abre una ventana 
 
 ![Ventana para marcar un juego como completado](../assets/screens/complete.webp){ .screenshot }
 
-- Un juego se completa **una vez por temporada**, y solo en la temporada en curso. Hasta el 5 de enero aún puedes completar los de la temporada que acaba de terminar, con fecha del 31 de diciembre (puedes cambiarla después). Cuando la temporada se cierra, la fecha de completado queda congelada.
+- Un juego se completa **una vez por temporada**, y solo en la temporada en curso: los juegos del año que acaba de terminar ya no se pueden completar (el margen hasta el 5 de enero es solo para corregir sesiones), y la fecha de los completados queda congelada.
 - Justo después te ofrece **puntuarlo** (de 1 a 100). Puedes decir **Ahora no**.
-- Si te has equivocado, en **Perfil → Resumen → Juegos** (o **Mis juegos**) un juego completado esta temporada tiene **Cambiar fecha** (elige otro día, desde que empezaste a jugarlo ese año hasta hoy (o el fin de esa temporada)) y **Desmarcar**, que lo deja otra vez sin completar (pide confirmar). Cuando la temporada se cierra, esas dos opciones desaparecen.
+- Si te has equivocado, en **Perfil → Resumen → Juegos** (o **Mis juegos**) el botón **Completado** del juego te deja **cambiar la fecha** (desde que empezaste a jugarlo ese año hasta hoy) o **Desmarcar**. Cuando acaba el año, ese botón desaparece.
+- Desde esas mismas listas también puedes completarlo eligiendo el día: **Marcar completado** propone hoy. Desde Inicio se marca siempre con la fecha de hoy.
 - Si un juego no se puede completar, la ventana (y la lista de tus juegos del perfil) te dice por qué con un 🔒: la temporada ya está cerrada o ya lo completaste esta temporada en otra plataforma.
 
 ## Puntuar y abandonar
