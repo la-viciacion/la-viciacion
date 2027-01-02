@@ -120,6 +120,8 @@ def shots(g, p, month):
         ("players", "bea", "#/players", D, {}),
         ("player", "bea", f"#/player/{p['cai']}", D, {}),
         ("profile", "bea", "#/profile/resumen", D, {}),
+        ("profile-phone", "bea", "#/profile/resumen", P, {}),
+        ("profile-games-phone", "bea", "#/profile/juegos", P, {"do": click('[data-action="unfold"]')}),
         ("profile-games", "bea", "#/profile/juegos", D, {}),
         ("profile-settings", "bea", "#/profile/ajustes", D, {}),
         ("wishlist", "bea", "#/wishlist", D, {}),

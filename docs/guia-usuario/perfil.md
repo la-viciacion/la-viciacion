@@ -1,10 +1,12 @@
 # Tu perfil
 
-Desde el menú, **Mi perfil** (o tu nombre en la barra superior) abre tus cifras. A la izquierda tienes tres secciones: **Resumen**, **Mis juegos** y **Ajustes**.
+Desde el menú, **Mi perfil** (o tu nombre en la barra superior) abre tus cifras. A la izquierda (en el móvil, en pestañas arriba) tienes tres secciones: **Resumen**, **Mis juegos** y **Ajustes**.
 
 ## Resumen
 
 ![Resumen de tu perfil](../assets/screens/profile.webp){ .screenshot }
+
+![Tu perfil en el móvil](../assets/screens/profile-phone.webp){ .screenshot }
 
 Arriba, con una pastilla por **temporada** (y **Total** para todo el historial), ves tus cifras:
 
@@ -17,7 +19,7 @@ Arriba, con una pastilla por **temporada** (y **Total** para todo el historial),
 | **Racha actual / Mejor racha** | Días seguidos jugando. La racha actual solo aparece en la temporada en curso y en el total. |
 | **Logros** | Logros que has conseguido. |
 
-Debajo, tus **más jugados**, tus **últimos logros** de la temporada (los cinco más recientes), tus **retos** y la lista de **juegos**, que se puede plegar. Cada juego tiene sus botones: *Sesiones* (despliega y deja editar las de esta temporada), *Puntuar* o *Cambiar nota* (con *Quitar nota* si ya tiene), *Marcar completado* (o, si ya lo está, *Cambiar fecha* y *Desmarcar*), *Abandonar* (o *Retomar*) y *Precio*. El nombre del juego lleva a su página.
+Debajo, tus **más jugados**, tus **últimos logros** de la temporada (los cinco más recientes), tus **retos** y la lista de **juegos**, que se puede plegar. Cada juego tiene sus botones: *Sesiones* (despliega y deja editar las de esta temporada), *Puntuar* o *Cambiar nota* (con *Quitar nota* si ya tiene), *Marcar completado* (o, si ya lo está, *Cambiar fecha* y *Desmarcar*), *Abandonar* (o *Retomar*) y *Precio*. El nombre del juego lleva a su página. En el móvil los botones de un juego salen al tocar **···** en su fila.
 
 Mientras te falte la foto, la ciudad o la fecha de nacimiento, arriba sale una tarjeta con el porcentaje del perfil completado y un botón **Completar**. Al abrir la app también puede salir un aviso en la parte baja, con un botón **Ahora no**.
 
@@ -25,9 +27,11 @@ Para cambiar tu foto, pulsa **Cambiar foto** (PNG o JPG).
 
 ## Mis juegos
 
-Toda tu biblioteca, de todas las temporadas, con filtros por nombre (**Buscar juego**), temporada, estado, nota y plataforma. Encima de la lista te dice cuántos juegos hay («12 de 80 juegos») y, si son muchos, **Mostrar más** carga el resto.
+Toda tu biblioteca, de todas las temporadas, con filtros por nombre (**Buscar juego**), temporada, estado, nota y plataforma. Encima de la lista te dice cuántos juegos hay («12 de 80 juegos») y, si son muchos, **Mostrar más** carga el resto. En el móvil los filtros se abren con **Filtros**, que te dice cuántos tienes puestos.
 
 ![Tu biblioteca completa](../assets/screens/profile-games.webp){ .screenshot }
+
+![Mis juegos en el móvil, con los botones de un juego abiertos](../assets/screens/profile-games-phone.webp){ .screenshot }
 
 ![Apuntar el precio de un juego](../assets/screens/profile-price.webp){ .screenshot }
 
