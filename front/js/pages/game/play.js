@@ -26,6 +26,7 @@ export async function showPlay(slot, game, user, reload) {
   initTimer({ userId: user.id, onChange });
   initGamePicker(user.id);
   initSessions({ userId: user.id, onChange });
+  slot.dataset.timerPage = ''; // the button of the bottom bar uses these too (ui/play-button.js)
   mount(slot, buttons(used[0]));
   const askPlatform = (all) => openPlatformStep(game.id, game.name, used, all, Boolean(info?.has_history));
   slot.addEventListener('click', async (e) => {

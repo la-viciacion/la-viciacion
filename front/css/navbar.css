@@ -189,6 +189,7 @@
   .group-tabs a:focus-visible { outline: 2px solid var(--accent-teal); outline-offset: -2px; }
   .group-tabs + .home-main { padding-top: 16px; }
   .navbar-search, .navbar-home { display: none; } /* the bottom bar has both */
+  .navbar .navbar-user.active { border-color: var(--accent-teal); background: rgba(61, 217, 179, 0.14); } /* the only way to the profile here: lit like a tab */
   .bottom-bar {
     position: fixed; z-index: 100; left: 0; right: 0; bottom: 0; display: flex; align-items: stretch;
     padding: 0 4px env(safe-area-inset-bottom); background: rgba(10, 10, 20, 0.92);
@@ -202,5 +203,14 @@
   .bottom-tab svg { width: 22px; height: 22px; }
   .bottom-tab.active { color: var(--accent-teal); }
   .bottom-tab:focus-visible { outline: 2px solid var(--accent-teal); outline-offset: -3px; border-radius: var(--radius-sm); }
-  .home-main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  /* the one action among the places: it stands out of the bar */
+  .bottom-play { justify-content: flex-end; color: var(--text-primary); }
+  .bottom-play-ico {
+    display: flex; align-items: center; justify-content: center; width: 54px; height: 54px; margin-top: -24px; border-radius: 50%;
+    border: 4px solid #0a0a14; background: var(--gradient-brand); color: #0a0a14; transition: transform 0.15s ease;
+  }
+  .bottom-play:active .bottom-play-ico { transform: scale(0.94); }
+  .bottom-play.playing { color: var(--accent-teal); }
+  .bottom-play.playing .bottom-play-ico { background: #0e2424; color: var(--accent-teal); box-shadow: inset 0 0 0 2px var(--accent-teal); }
+  .home-main { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
 }

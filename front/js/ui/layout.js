@@ -8,6 +8,7 @@ import { activeItem, bottomTabs, groupTabs, sectionOf } from '../lib/menu.js';
 import * as icons from './icons.js';
 import { iconBell, iconHome, iconMenu, iconSearch, iconShield } from './icons.js';
 import { mountMenu } from './menu.js';
+import { mountPlayButton } from './play-button.js';
 import { mountPlaying } from './playing.js';
 import { mountRunning } from './running.js';
 import { mountSearch } from './search.js';
@@ -74,17 +75,18 @@ function navbar(user, active) {
     </nav>`;
 }
 
-// The bar at the foot of a phone (hidden on a wide screen, where the top bar and the menu do the same): the four
-// sections and the search in the middle. A tab leads to the main page of its section and is lit on any of them.
+// The bar at the foot of a phone (hidden on a wide screen, where the top bar and the menu do the same): three
+// sections, the search and, in the middle, the button to play. A tab leads to the main page of its section and is lit on any of them.
 function bottomBar() {
   const current = sectionOf(activeItem(location.hash));
   const tab = (t) => html`<a class="bottom-tab ${current === t.id ? 'active' : ''}" href="${t.href}" ${current === t.id ? html`aria-current="page"` : ''}>${icons[t.icon]()}<span>${t.label}</span></a>`;
-  const [first, second, third, fourth] = bottomTabs();
+  const [home, group, games] = bottomTabs();
   return html`
     <nav class="bottom-bar" aria-label="Secciones">
-      ${tab(first)}${tab(second)}
+      ${tab(home)}${tab(group)}
+      <button type="button" class="bottom-tab bottom-play" id="playBtn"></button>
+      ${tab(games)}
       <button type="button" class="bottom-tab" data-search aria-label="Buscar">${iconSearch()}<span>Buscar</span></button>
-      ${tab(third)}${tab(fourth)}
     </nav>`;
 }
 
@@ -122,6 +124,7 @@ export function renderShell({ user, active, mainClass = '', onLogout }) {
   mountMenu(document.getElementById('menuBtn'), { user, onLogout });
   mountSearch(app(), user);
   mountPlaying(document.getElementById('playingSlot'), user);
+  mountPlayButton(document.getElementById('playBtn'), user);
   if (active !== 'home') mountRunning(document.getElementById('runningSlot'), user);
   startPresence();
   api('/notifications/unread').then((data) => data && setUnread(data.unread)).catch(() => {});

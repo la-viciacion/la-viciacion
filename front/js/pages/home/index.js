@@ -21,7 +21,7 @@ async function refresh() {
 
 export async function render({ user, main, isCurrent }) {
   mount(main, html`
-    <section id="timerSection" aria-label="Timer">
+    <section id="timerSection" aria-label="Timer" data-timer-page>
       <div class="loading-spinner">Cargando timer...</div>
     </section>
 
@@ -39,7 +39,7 @@ export async function render({ user, main, isCurrent }) {
   initTimer({
     userId: user.id,
     onChange: refresh,
-    onChoose: startTimerFlow,
+    onChoose: () => startTimerFlow(),
     onContinue: (group) => startTimer(group.game_id, group.platform),
     onManual: openManualSession,
   });
