@@ -23,7 +23,7 @@ from src.clients.ai_error import AIError
 from src.database import models
 from src.routers import chat as chat_router
 from src.routers.manage import system
-from src.utils import ai_build, ai_prompts, ai_providers, ai_source, messages, settings
+from src.utils import ai_build, ai_prompts, ai_providers, ai_source, messages, seasons, settings
 from tests import ai_env
 from tests.sqlite_db import make_session
 
@@ -344,6 +344,38 @@ class AgentTests(unittest.TestCase):
         self.assertEqual((answer.text, answer.in_scope), ("Ana va primera.", True))
         self.assertEqual(seen[0][0], {"name": "Ana", "hours": 3.0})
 
+    def links(self, answer, *calls):
+        steps = [("tool", name, args) for name, args in calls] + [("reply", {"in_scope": True, "answer": answer})]
+        found = agent.ask(self.db, self.user, "¿?", [], model=scripted(*steps)).links
+        return [(link.kind, link.id, link.season) if link.kind == "page" else (link.kind, link.id) for link in found]
+
+    def test_an_answer_leads_to_the_players_and_games_it_names_and_to_the_page_it_comes_from(self):
+        self.assertEqual(
+            self.links("**Beto** va detrás de Ana en Hollow Knight.", ("game_info", {"game": "Hollow Knight"})),
+            [("player", "2"), ("player", "1"), ("game", "g1")],
+        )
+        self.assertEqual(self.links("Ana va primera.", ("ranking", {"metric": "hours", "season": 2025})), [("player", "1"), ("page", "season", 2025)])
+        self.assertEqual(self.links("Nadie.", ("ranking", {"metric": "hours", "season": 0})), [("page", "season", 0)])
+        # that ranking is always the running season's, whatever was asked
+        self.assertEqual(self.links("Nadie.", ("ranking", {"metric": "best_streak", "season": 2025})), [("page", "season", seasons.current())])
+
+    def test_a_game_the_chat_did_not_look_at_gets_no_link(self):
+        self.assertEqual(self.links("Prueba Stardew Valley."), [])
+        self.assertEqual(self.links("Prueba Stardew Valley.", ("search_games", {"query": "hollow"})), [])
+
+    def test_a_name_inside_another_is_not_named_and_a_repeated_one_says_nothing(self):
+        self.db.add_all([models.Game(id="h1", name="Hades"), models.Game(id="h2", name="Hades II")])
+        self.db.add(models.User(id=4, name="Beto", username="beto2", is_active=1, is_admin=0))
+        self.db.commit()
+        self.assertEqual(self.links("Tenéis Hades II. Anabel no está.", ("search_games", {"query": "hades"})), [("game", "h2")])
+        self.assertEqual(self.links("Tenéis Hades II y Hades.", ("search_games", {"query": "hades"})), [("game", "h2"), ("game", "h1")])
+        self.assertEqual(self.links("Pregunta a Beto o a Ana."), [("player", "1")])
+
+    def test_an_off_topic_question_and_a_hidden_account_get_no_links(self):
+        off = agent.ask(self.db, self.user, "¿?", [], model=scripted(("tool", "players", {}), ("reply", {"in_scope": False, "answer": "Ana"})))
+        self.assertEqual(off.links, [])
+        self.assertEqual(self.links("Pregunta a Admin."), [])
+
     def test_how_long_a_question_took_and_what_it_cost_is_logged(self):
         model = scripted(("tool", "players", {}), ("final", {"in_scope": True, "answer": "Dos."}))
         with self.assertLogs(agent.logger, "INFO") as logged:
@@ -431,7 +463,7 @@ class EndpointTests(unittest.TestCase):
         self.ready()
         with mock.patch.object(chat_router.agent, "ask", return_value=agent.Answer("Hola", True)) as ask:
             response = self.client.post("/chat", json={"message": " hola ", "history": [{"role": "user", "content": "a"}]})
-        self.assertEqual((response.status_code, response.json()), (200, {"answer": "Hola", "in_scope": True}))
+        self.assertEqual((response.status_code, response.json()), (200, {"answer": "Hola", "in_scope": True, "links": []}))
         self.assertEqual(ask.call_args.args[2:], ("hola", [("user", "a")]))
 
     def test_a_provider_failure_is_a_502_with_a_friendly_message(self):

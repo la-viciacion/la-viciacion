@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MAX_QUESTION, MAX_TURNS, SUGGESTIONS, SUGGESTION_COUNT, parseAnswer, pickSuggestions, toRequest, packConversation, unpackConversation } from '../js/lib/chat.js';
+import { MAX_QUESTION, MAX_TURNS, SUGGESTIONS, SUGGESTION_COUNT, answerLinks, pageQuestions, parseAnswer, pickSuggestions, toRequest, packConversation, unpackConversation } from '../js/lib/chat.js';
 
 const turn = (role, content, extra = {}) => ({ role, content, ...extra });
 
@@ -119,4 +119,35 @@ test('a question the reload caught without its answer comes back as a failed one
   const back = unpackConversation(packConversation(1, [{ role: 'user', content: 'a' }]), 1);
   assert.deepEqual(back[0], { role: 'user', content: 'a', failed: true });
   assert.equal(back[1].role, 'error');
+});
+
+test('a page offers its own questions first, and others when they are not enough', () => {
+  const season = pageQuestions('#/season/2025');
+  assert.ok(season.length > 3);
+  for (let i = 0; i < 20; i++) for (const question of pickSuggestions(3, Math.random, season)) assert.ok(season.includes(question), question);
+  const game = pageQuestions('#/game/hades', 'Hades');
+  assert.ok(game.every((question) => question.includes('Hades')));
+  assert.deepEqual(pageQuestions('#/game/hades'), []); // the page has not said its game yet
+  assert.ok(pageQuestions('#/player/2', 'Ana').every((question) => question.includes('Ana')));
+  assert.deepEqual(pageQuestions(''), []);
+  const mixed = pickSuggestions(3, () => 0, ['¿Una?']);
+  assert.deepEqual(mixed, ['¿Una?', ...SUGGESTIONS.slice(0, 2)]);
+});
+
+test('every question of a page is one the box accepts', () => {
+  for (const hash of ['#/season', '#/players', '#/activity', '#/achievements', '#/games', '#/library', '#/recommendations', '#/challenges', '#/calendar', '#/wishlist', '#/profile/juegos', '#/profile/ajustes']) {
+    const questions = pageQuestions(hash);
+    assert.ok(questions.length >= 3, hash);
+    for (const question of questions) assert.ok(SUGGESTIONS.includes(question), question);
+  }
+});
+
+test('the links of an answer go to pages of the app only', () => {
+  assert.deepEqual(answerLinks([
+    { kind: 'player', id: '2', label: 'Ana' }, { kind: 'game', id: 'a/b', label: 'Hades' },
+    { kind: 'page', id: 'season', season: 2025 }, { kind: 'page', id: 'season', season: 0 }, { kind: 'page', id: 'wishlist', season: null },
+  ]).map((l) => [l.label, l.href]), [
+    ['Ana', '#/player/2'], ['Hades', '#/game/a%2Fb'], ['Temporada 2025', '#/season/2025'], ['Rankings del total', '#/season/total'], ['Deseados', '#/wishlist'],
+  ]);
+  for (const other of [undefined, null, 'x', [null, {}, { kind: 'page', id: 'https://x.com' }, { kind: 'page', id: 'constructor' }, { kind: 'url', id: 'x', label: 'y' }]]) assert.deepEqual(answerLinks(other), []);
 });
