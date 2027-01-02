@@ -23,8 +23,7 @@ const KEY_INFO = html`
   <p>Se comprueba con el proveedor al guardarla; esa comprobación no gasta nada. Te recomendamos usar una clave creada solo para La Viciación con un <strong>límite de gasto mensual</strong>: así lo máximo que puede costarte es lo que fijes.</p>
   <p>El modelo de cada clave lo eliges tú y su coste va a tu cuenta: los más potentes cuestan mucho más por pregunta. Los precios son orientativos, por millón de tokens (entrada / salida). La guía busca en internet, y cada búsqueda se cobra aparte; hace falta un modelo que lo admita.</p>`;
 const SPEND_INFO = html`<p>Lo que has usado de la IA con tu cuenta, según el registro de tus preguntas (no se guarda lo que escribes, solo cuántas y cuánto pesaron). El coste es una <strong>estimación</strong> con los precios de cada modelo: lo que de verdad te cobra el proveedor lo ves en tu cuenta de él.</p>`;
-const PREFERRED_INFO = html`<p>Con claves de varios proveedores, esta es la que se usa primero. Si no eliges ninguna, la app usa la del proveedor que el grupo usa para esa función (si tienes clave de él) y, si no, la primera que tengas.</p>`;
-
+const PREFERRED_INFO = 'Con claves de varios proveedores, esta es la que se usa primero. Si no eliges ninguna, la app usa la del proveedor que el grupo usa para esa función (si tienes clave de él) y, si no, la primera que tengas.';
 
 // `chatBubble`: an element (the switch for the chat button) that goes right under the note, and survives the redraws
 export async function initAi(el, { username, chatBubble = null }) {
@@ -35,6 +34,8 @@ export async function initAi(el, { username, chatBubble = null }) {
   let changing = null; // the provider whose key field is open although there is a key (to replace it)
   let spend = null; // what the player has used of the AI, asked the first time and when the month changes
   let spendMonth = ''; // '' is all of it
+  const openCards = new Set(); // the providers the player has unfolded: each one is a row with its state until then
+  let detailOpen = false; // the breakdown of the spending, folded too
   let aboutOpen = false; // the section of what the chat and the guide do is folded until the player opens it
 
   // What each card last said: the screen is drawn again when the models or the spending arrive, and a message must survive it
@@ -95,10 +96,14 @@ export async function initAi(el, { username, chatBubble = null }) {
     const form = !key.has_key || changing === provider.id;
     const list = models[provider.id];
     return html`
-      <div class="pf-card pf-form ai-provider" data-provider="${provider.id}">
-        <h3>${provider.name}</h3>
+      <details class="pf-card ai-provider" data-provider="${provider.id}" ${openCards.has(provider.id) || key.unreadable ? html`open` : ''}>
+        <summary>
+          <span class="ai-provider-name"><h3>${provider.name}</h3>
+            <span class="pf-sub">${key.has_key ? html`<strong>${keyText(key)}</strong> · modelo ${key.model}` : 'Sin clave'}</span></span>
+          <span class="ai-fold-chevron" aria-hidden="true">${iconChevron()}</span>
+        </summary>
+        <div class="pf-form">
         ${key.unreadable ? html`<div class="pf-msg err">No se puede abrir la clave que tenías guardada. Vuelve a guardarla.</div>` : ''}
-        ${key.has_key ? html`<div class="ai-saved"><strong>${keyText(key)}</strong> <span class="pf-sub">· modelo ${key.model}</span></div>` : html`<div class="pf-sub">Sin clave de ${provider.name}.</div>`}
         ${form ? html`
           <form class="pf-form" data-form="key" data-provider="${provider.id}" autocomplete="off" novalidate>
             <label>${key.has_key ? 'Clave nueva' : `Clave de ${provider.name}`}
@@ -119,7 +124,8 @@ export async function initAi(el, { username, chatBubble = null }) {
               <span class="pf-sub">Hace una pregunta con una búsqueda web: gasta unos céntimos de tu cuenta.</span></div>`
     : html`<div class="pf-sub">Cargando los modelos de tu cuenta…</div>`) : ''}
         <div class="pf-msg" data-msg="${provider.id}" role="status"></div>
-      </div>`;
+        </div>
+      </details>`;
   }
 
   function keysCard() {
@@ -134,7 +140,7 @@ export async function initAi(el, { username, chatBubble = null }) {
               <option value="" ${state.preferred ? '' : 'selected'}>La que elija la app</option>
               ${held().map((p) => html`<option value="${p.id}" ${p.id === state.preferred ? 'selected' : ''}>${p.name}</option>`)}
             </select></label>
-          <div class="pf-sub">${PREFERRED_INFO.textContent}</div>
+          <div class="pf-sub">${PREFERRED_INFO}</div>
           <div class="pf-msg" data-msg="preferred" role="status"></div>
         </div>` : ''}`;
   }
@@ -178,11 +184,17 @@ export async function initAi(el, { username, chatBubble = null }) {
             ${tile(spend.total.calls, 'Preguntas')}
             ${tile(`${tokens(spend.total.input_tokens)} / ${tokens(spend.total.output_tokens)}`, 'Tokens (entrada / salida)')}
           </div>
+          <details class="ai-spend-detail" data-spend-detail>
+          <summary>Ver el desglose</summary>
+          <h4>Por función</h4>
           <ul class="ai-spend-list" data-by="feature">${list(spend.by_feature, featureLabel)}</ul>
+          <h4>Por modelo</h4>
           <ul class="ai-spend-list" data-by="model">${list(spend.by_model, (name) => name)}</ul>
+          <h4>${spendMonth ? 'Por día' : 'Por mes'}</h4>
           ${spendMonth
     ? html`<ul class="ai-spend-list" data-by="day">${spend.days.map((d) => html`<li><span>${d.date}</span> <span class="pf-sub">${d.calls} · ${money(d.cost)}</span></li>`)}</ul>`
-    : html`<ul class="ai-spend-list" data-by="month">${spend.months.slice().reverse().map((m) => html`<li><span>${monthLabel(m.month)}</span> <span class="pf-sub">${m.calls} · tu clave ${money(m.user_cost)} · grupo ${money(m.group_cost)}</span></li>`)}</ul>`}`
+    : html`<ul class="ai-spend-list" data-by="month">${spend.months.slice().reverse().map((m) => html`<li><span>${monthLabel(m.month)}</span> <span class="pf-sub">${m.calls} · tu clave ${money(m.user_cost)} · grupo ${money(m.group_cost)}</span></li>`)}</ul>`}
+          </details>`
     : html`<div class="pf-sub">${spendMonth ? 'No has usado la IA ese mes.' : 'Todavía no has usado la IA.'}</div>`}
       </div>`;
   }
@@ -200,6 +212,14 @@ export async function initAi(el, { username, chatBubble = null }) {
     const fold = el.querySelector('[data-about-fold]');
     fold.open = aboutOpen; // a redraw (the models arriving) keeps it as the player left it
     fold.addEventListener('toggle', () => { aboutOpen = fold.open; });
+    const detail = el.querySelector('[data-spend-detail]');
+    if (detail) {
+      detail.open = detailOpen;
+      detail.addEventListener('toggle', () => { detailOpen = detail.open; });
+    }
+    for (const box of el.querySelectorAll('.ai-provider')) {
+      box.addEventListener('toggle', () => { if (box.open) openCards.add(box.dataset.provider); else openCards.delete(box.dataset.provider); });
+    }
   }
 
   async function loadModels() {
@@ -209,6 +229,7 @@ export async function initAi(el, { username, chatBubble = null }) {
         models[p.id] = await api(`${path}/${p.id}/models`);
       } catch (err) {
         models[p.id] = { models: [], current: state.keys[p.id].model };
+        openCards.add(p.id); // a key that fails is not left to be discovered
         render();
         tell(p.id, err.message);
         return;
