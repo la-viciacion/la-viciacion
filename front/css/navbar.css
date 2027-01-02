@@ -200,6 +200,9 @@
     padding: 6px 2px; border: none; background: none; font: inherit; font-size: 0.68rem; font-weight: 700;
     color: var(--text-muted); text-decoration: none; cursor: pointer;
   }
+  /* they answer a press themselves, without the blue box the browser of a phone paints over what is touched */
+  .bottom-tab, .play-menu, .play-bubble { -webkit-tap-highlight-color: transparent; }
+  .bottom-tab:not(.bottom-play):active { color: var(--text-primary); }
   .bottom-tab svg { width: 22px; height: 22px; }
   .bottom-tab.active { color: var(--accent-teal); }
   .bottom-tab:focus-visible { outline: 2px solid var(--accent-teal); outline-offset: -3px; border-radius: var(--radius-sm); }
@@ -209,6 +212,8 @@
     display: flex; align-items: center; justify-content: center; width: 54px; height: 54px; margin-top: -24px; border-radius: 50%;
     border: 4px solid #0a0a14; background: var(--gradient-brand); color: #0a0a14; transition: transform 0.15s ease;
   }
+  .bottom-play:focus-visible { outline: none; }
+  .bottom-play:focus-visible .bottom-play-ico { outline: 2px solid var(--accent-teal); }
   .bottom-play:active .bottom-play-ico { transform: scale(0.94); }
   .bottom-play.playing { color: var(--accent-teal); }
   .bottom-play.playing .bottom-play-ico { background: #0e2424; color: var(--accent-teal); box-shadow: inset 0 0 0 2px var(--accent-teal); }
@@ -224,7 +229,7 @@
   }
   .play-bubble-ico { flex: none; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--gradient-brand); color: #0a0a14; }
   .play-bubble-ico svg { width: 17px; height: 17px; }
-  .play-bubble:active { border-color: var(--accent-teal); }
+  .play-bubble:active { border-color: var(--accent-teal); transform: scale(0.97); }
   .play-bubble:focus-visible { outline: 2px solid var(--accent-teal); outline-offset: 2px; }
   @keyframes play-veil { from { opacity: 0; } }
   @keyframes play-bubble { from { opacity: 0; transform: translateY(24px) scale(0.85); } }
