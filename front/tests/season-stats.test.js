@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { RANKINGS, barWidths, podiumOrder, positions, participantsOf, rankingsOf, rankingsPath, ringPercent, rowsOf, seasonFromHash, TOTAL } from '../js/lib/season-stats.js';
+import { RANKINGS, barWidths, behind, participantsOf, rankingFromHash, rankingsOf, rankingsPath, rowsOf, seasonFromHash, seasonHref, splitRows, TOTAL } from '../js/lib/season-stats.js';
 import { current } from '../js/lib/seasons.js';
 
 const by = (id) => RANKINGS.find((r) => r.id === id);
@@ -77,10 +77,6 @@ test('the longest bar is full and the others go in proportion', () => {
   assert.deepEqual(barWidths([], by('days')), []);
 });
 
-test('nobody shares a place', () => {
-  assert.deepEqual(positions([{}, {}, {}, {}]), [1, 2, 3, 4]);
-});
-
 test('a tie is broken by the other rankings, in order, and what is still tied goes alphabetically', () => {
   const answer = [
     { type: 'user_days', data: [{ user_id: 1, name: 'Zoe', played_days: 5 }, { user_id: 2, name: 'Ana', played_days: 5 }, { user_id: 3, name: 'Bea', played_days: 5 }, { user_id: 4, name: 'Dan', played_days: 5 }, { user_id: 5, name: 'Eva', played_days: 9 }] },
@@ -101,22 +97,6 @@ test('the games with the same time: the one played later first, and alphabetical
   assert.deepEqual(rowsOf(answer, by('most-played')).map((r) => r.name), ['Celeste', 'Zelda', 'Alan Wake', 'Braid']);
 });
 
-test('the podium puts the second at the left of the first, and has fewer steps with fewer rows', () => {
-  assert.deepEqual(podiumOrder([1, 2, 3, 4]), [1, 0, 2]);
-  assert.deepEqual(podiumOrder([1, 2]), [1, 0]);
-  assert.deepEqual(podiumOrder([1]), [0]);
-});
-
-test('a ring never goes past the circle', () => {
-  assert.equal(ringPercent(0.456), 46);
-  assert.equal(ringPercent(1.4), 100);
-  assert.equal(ringPercent(-1), 0);
-});
-
-test('every ranking has a way of being drawn the page knows', () => {
-  assert.ok(RANKINGS.every((r) => ['bars', 'covers', 'podium', 'rings', 'tiles'].includes(r.view)));
-});
-
 test('the players of an older season are the ones with something in any ranking, whatever their state today', () => {
   const answer = [
     { type: 'user_hours', data: [{ user_id: 1, played_time: 600 }, { user_id: 2, played_time: 0 }, { user_id: 3, played_time: 0 }, { user_id: 4, played_time: 0 }] },
@@ -130,4 +110,37 @@ test('the players of an older season are the ones with something in any ranking,
   assert.deepEqual(rowsOf(answer, by('achievements'), players).map((r) => r.user_id), [3, 1]);
   assert.equal(rowsOf(answer, by('most-played'), players).length, 1); // a game is not a player
   assert.equal(rowsOf(answer, by('hours')).length, 4); // without the set nothing is left out
+});
+
+test('a player with nothing has no place, and a game is never left out', () => {
+  const rows = [{ name: 'Ana', completed_games: 2 }, { name: 'Bea', completed_games: 0 }];
+  assert.deepEqual(splitRows(rows, by('completed')), { placed: [rows[0]], rest: [rows[1]] });
+  assert.deepEqual(splitRows([], by('completed')), { placed: [], rest: [] });
+  assert.equal(splitRows([{ per_hour_cents: 0 }], by('cheapest')).placed.length, 1);
+});
+
+test('what separates a player from the one ahead, each ranking in its own unit', () => {
+  const ahead = (key, a, b) => [{ name: 'Ana', [key]: a }, { name: 'Bea', [key]: b }];
+  assert.equal(behind(by('hours'), ...ahead('played_time', 7200, 1800)), 'A 1 h 30 min de Ana');
+  assert.equal(behind(by('days'), ...ahead('played_days', 3, 2)), 'A 1 día de Ana');
+  assert.equal(behind(by('games'), ...ahead('played_games', 5, 3)), 'A 2 juegos de Ana');
+  assert.equal(behind(by('ratio'), ...ahead('ratio', 0.5, 0.4)), 'A 10 puntos de Ana');
+  assert.equal(behind(by('achievements'), ...ahead('achievements', 5, 4)), 'A 1 logro de Ana');
+  assert.equal(behind(by('days'), ...ahead('played_days', 3, 3)), 'Empate con Ana, que va delante');
+  assert.equal(behind(by('ratio'), ...ahead('ratio', 0.501, 0.499)), 'Empate con Ana, que va delante'); // both read 50 %
+  for (const r of RANKINGS.filter((x) => x.rows !== 'games')) assert.equal(typeof r.gap(2), 'string', r.id);
+});
+
+test('an address can open a ranking of its season, and goes back to the same one', () => {
+  const past = current() - 1;
+  for (const season of [current(), past, TOTAL]) {
+    assert.equal(seasonFromHash(seasonHref(season, 'hours')), season);
+    assert.equal(rankingFromHash(seasonHref(season, 'hours'), season), 'hours');
+    assert.equal(rankingFromHash(seasonHref(season), season), null);
+  }
+  assert.equal(seasonHref(current()), '#/season');
+  assert.equal(seasonHref(past, 'best-streak'), `#/season/${past}/best-streak`);
+  assert.equal(rankingFromHash(`#/season/${past}/current-streak`, past), null); // an old season has no such ranking
+  assert.equal(rankingFromHash('#/season/fame', current()), null);
+  assert.equal(rankingFromHash('#/season/nothing', current()), null);
 });
