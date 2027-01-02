@@ -296,11 +296,7 @@
 }
 .sess-input:focus { outline: none; border-color: var(--accent-teal); }
 .sess-hint { font-size: 0.78rem; color: var(--text-muted); }
-.sess-durations { display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); }
-.sess-durations > div { display: flex; flex-wrap: wrap; gap: 6px; }
-.sess-durations .sess-btn { flex: 1 1 auto; min-height: 40px; padding: 0 8px; white-space: nowrap; }
-.sess-durations .sess-btn[aria-pressed="true"] { border-color: var(--accent-teal); color: var(--accent-teal); background: rgba(61, 217, 179, 0.12); }
-.sess-durations .sess-hint { font-weight: 400; }
+.sess-how-long { display: flex; flex-direction: column; gap: 6px; }
 .sess-form label.sess-check { flex-direction: row; align-items: center; gap: 8px; }
 .dlc-base { display: flex; flex-direction: column; gap: 8px; }
 .dlc-base[hidden] { display: none; }

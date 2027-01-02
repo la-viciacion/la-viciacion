@@ -42,7 +42,7 @@ Si el juego que eliges es un **DLC o una expansión**, te lo dice antes de añad
 
 ## A mano, después de jugar
 
-Si no has usado el timer, pulsa **Sesión manual** en Inicio (justo debajo de la tarjeta del timer; en el móvil, **Jugar**, abajo en el centro, y luego **Sesión manual**), o el botón **Sesión manual** en la página de un juego. Elige el juego (tus últimos salen los primeros) y di **cuánto has jugado**: 30 min, 1 h, 1 h 30 min, 2 h o 3 h. Cuenta hasta ahora mismo o, si antes has puesto el **inicio**, desde él, y con **Añadir** queda guardada. Si prefieres, escribe tú las horas de **inicio** y **fin**; en ese caso, antes de guardar, la app te dice cuánto tiempo vas a añadir («Vas a añadir 1 h 30 min a …») y te pide confirmar.
+Si no has usado el timer, pulsa **Sesión manual** en Inicio (justo debajo de la tarjeta del timer; en el móvil, **Jugar**, abajo en el centro, y luego **Sesión manual**), o el botón **Sesión manual** en la página de un juego. Elige el juego (tus últimos salen los primeros) y escribe **cuántos minutos has jugado** (por ejemplo, 90). Cuentan hasta ahora mismo o, si pones también el **inicio**, desde él; debajo ves cuánto es y de qué hora a qué hora, y con **Añadir** queda guardada. Si prefieres, escribe tú las horas de **inicio** y **fin**; en ese caso, antes de guardar, la app te dice cuánto tiempo vas a añadir («Vas a añadir 1 h 30 min a …») y te pide confirmar.
 
 Si es la primera vez que juegas a ese juego esta temporada, el grupo recibe el aviso de **juego nuevo**, igual que con un timer. Si ya lo habías jugado, no se avisa.
 
