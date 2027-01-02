@@ -169,7 +169,7 @@ test('saving the prices sends only what changed, an empty box takes the price of
   const puts = calls.filter((c) => c.method === 'PUT');
   assert.deepEqual(puts.map((c) => c.body), [{ platform: 'pc', amount: null }, { platform: 'switch', amount: 39.5 }]);
   assert.equal(calls.filter((c) => c.method === 'GET' && c.path.startsWith('/users/ana/library')).length >= 2, true); // reloaded
-  assert.match(document.querySelector('.pf-msg').textContent, /Precio guardado/);
+  assert.match(text('.toast').at(-1), /Precio guardado/);
 });
 
 test('a box that did not change sends nothing, and something that is not a price is refused without asking the API', async () => {
@@ -178,13 +178,13 @@ test('a box that did not change sends nothing, and something that is not a price
   document.querySelector('[data-price-form]').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
   await settle();
   assert.equal(calls.some((c) => c.method === 'PUT'), false);
-  assert.match(document.querySelector('.pf-msg').textContent, /Nada que guardar/);
+  assert.match(text('.toast').at(-1), /Nada que guardar/);
   document.querySelector('.pf-game[data-id="21"] [data-action="price"]').click();
   document.querySelector('.pf-game[data-id="21"] input[data-platform="switch"]').value = 'mucho';
   document.querySelector('[data-price-form]').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
   await settle();
   assert.equal(calls.some((c) => c.method === 'PUT'), false);
-  assert.match(document.querySelector('.pf-msg').textContent, /número, por ejemplo 29,99/);
+  assert.match(text('.toast').at(-1), /número, por ejemplo 29,99/);
 });
 
 test('an error of the API stays in the list and the price form stays open', async () => {
@@ -196,7 +196,7 @@ test('an error of the API stays in the list and the price form stays open', asyn
   document.querySelector('.pf-game[data-id="21"] input[data-platform="switch"]').value = '10';
   document.querySelector('[data-price-form]').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
   await settle();
-  assert.match(document.querySelector('.pf-msg').textContent, /No tienes este juego en esa plataforma/);
+  assert.match(text('.toast').at(-1), /No tienes este juego en esa plataforma/);
   assert.notEqual(document.querySelector('[data-price-form]'), null);
 });
 
@@ -215,4 +215,34 @@ test('"Lo que has gastado" shows the totals and the cheapest and dearest per hou
   assert.doesNotMatch(card.textContent, /Sin tiempo/); // too little played: no cost per hour
   await open({ 'GET /users/ana/library': { season: 2026, total: 2, items: PRICED }, 'GET /users/ana/value': { spent_cents: 0, priced_games: 0, counted_games: 0, counted_seconds: 0, per_hour_cents: null, games: [] } });
   assert.equal(document.querySelector('.pf-value'), null);
+});
+
+test('the buttons of a row are folded behind "...", several rows can be out, and folding one puts away what it opened', async () => {
+  await open({ 'GET /timers/history/1': [] });
+  const more = (id) => document.querySelector(`[data-action="unfold"][data-id="${id}"]`);
+  const out = () => [...document.querySelectorAll('.pf-game.unfolded')].map((row) => row.dataset.id);
+  assert.equal(more(1).getAttribute('aria-label'), 'Opciones de Juego 1');
+  more(1).click();
+  more(2).click();
+  assert.deepEqual(out(), ['1', '2']);
+  document.querySelector('[data-action="sessions"][data-id="2"]').click();
+  await settle();
+  assert.equal(more(2).getAttribute('aria-expanded'), 'true'); // the list was drawn again
+  assert.match(document.querySelector('.pf-game[data-id="2"]').textContent, /Sin sesiones registradas/);
+  more(2).click();
+  assert.deepEqual(out(), ['1']);
+  assert.doesNotMatch(document.querySelector('.pf-game[data-id="2"]').textContent, /Sin sesiones registradas/);
+});
+
+test('the filters button says how many are on, without counting the search', async () => {
+  await open();
+  const button = () => document.querySelector('[data-action="filters"]');
+  assert.equal(button().textContent.trim(), 'Filtros');
+  button().click();
+  assert.equal(button().getAttribute('aria-expanded'), 'true');
+  filter('q', 'juego');
+  filter('state', 'completed');
+  filter('rated', 'no');
+  assert.equal(button().textContent.trim(), 'Filtros (2)');
+  assert.deepEqual(text('[data-filter] option[value=""]'), ['Temporada: todas', 'Estado: todos', 'Nota: todas', 'Plataforma: todas']);
 });

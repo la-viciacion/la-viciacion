@@ -40,7 +40,16 @@
 /* On a phone the seven tiles must not overflow the screen */
 @media (max-width: 600px) {
   .pf-stats { grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .pf-stat { padding: 10px 12px; }
+  .pf-stat { padding: 10px 9px; }
+  .pf-stat .pf-info-head { gap: 4px; }
+  /* when one tile would be left alone in the last row, the first one (the hours) takes a row of its own */
+  .pf-stat:first-child:nth-last-child(3n + 1) { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
+  .pf-stat:first-child:nth-last-child(3n + 1) .pf-stat-value { font-size: 1.4rem; }
+  /* the seasons in one line that scrolls, with only the year: the group already says what they are */
+  #pfSeasons, #plSeasons { flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .pf-season-badge { flex: none; }
+  :is(#pfSeasons, #plSeasons) .pf-season-badge { padding-inline: 11px; } /* the next one shows at the edge: there is more */
+  .pf-season-word { display: none; }
   .pf-stat-value { font-size: 1.05rem; }
   .pf-stat-label { font-size: 0.72rem; }
   .pf-title { font-size: 1.4rem; }
@@ -55,7 +64,7 @@
 
 #pfPanel-ajustes { max-width: 640px; }
 
-.pf-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+.pf-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 20px; }
 .pf-panel .pf-cols { margin: 28px 0 32px; }
 
 @media (max-width: 700px) {
@@ -63,6 +72,7 @@
 }
 
 .pf-bar-label { display: flex; justify-content: space-between; gap: 10px; font-size: 0.85rem; }
+.pf-bar-label > :last-child { white-space: nowrap; }
 .pf-bar-label .score-badge { font-size: 0.68rem; margin-left: 4px; }
 
 .pf-bar { height: 6px; background: var(--border); border-radius: var(--radius-pill); overflow: hidden; margin-top: 4px; }
@@ -89,6 +99,14 @@
 .pf-set-part + .pf-set-part:not(:empty) { margin-top: 14px; }
 .pf-set-part h3 { margin: 0; }
 @media (max-width: 860px) { .pf-in-screen .adm-side { display: none; } }
+/* on a phone the three sections are tabs, like those of Grupo */
+@media (max-width: 860px) {
+  .pf-tabs { flex-direction: row; gap: 0; border-bottom: 1px solid var(--border); }
+  .pf-tabs .pf-tab { flex: 1 1 auto; min-height: 44px; padding: 0 6px; text-align: center; font-size: 0.85rem; border: 0; border-bottom: 2px solid transparent; border-radius: 0; }
+  .pf-tabs .pf-tab.active { background: none; border-bottom-color: var(--accent-teal); }
+  .profile-main { padding-top: 8px; }
+  #pfPanel-juegos > .section-header { display: none; } /* the tab says it */
+}
 
 /* a field that saves itself: how it went is told right under it, and takes no room until then */
 .pf-field { display: flex; flex-direction: column; gap: 4px; }
@@ -165,20 +183,34 @@ input.pf-switch[type="checkbox"]:focus-visible { outline: 2px solid var(--accent
 .pf-meta div { display: flex; gap: 5px; }
 .pf-meta dt { color: var(--text-muted); }
 .pf-meta dd { margin: 0; color: var(--text-primary); font-weight: 600; }
-.pf-tag { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: var(--radius-pill); background: var(--bg-card-hover); color: var(--text-secondary); }
+.pf-tag { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: var(--radius-pill); background: var(--bg-card-hover); color: var(--text-secondary); }
 .pf-tag.done { background: rgba(61, 217, 179, 0.15); color: var(--accent-teal); }
 .pf-score-input { width: 90px; }
 .pf-date-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
-/* row buttons: icon + label; icon only on a phone */
+/* row buttons: icon + label; folded on a phone */
 .pf-game-actions .pf-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 11px; font-size: 0.8rem; }
 .pf-game-actions .pf-btn svg { flex-shrink: 0; }
-.pf-game-actions .pf-btn[data-armed] .pf-label { display: inline; }
+.pf-game-more, .pf-lib-filters { display: none !important; }
 @media (max-width: 700px) {
-  /* basis 0 keeps the text beside the cover (it would wrap under it otherwise); the actions take the next line */
-  .pf-game .pf-row-main { flex: 1 1 0; }
-  .pf-game-actions { margin-left: 0; width: 100%; }
-  .pf-game-actions .pf-btn { min-width: 44px; min-height: 44px; padding: 8px 12px; }
-  .pf-game-actions .pf-btn:not([data-armed]) .pf-label { display: none; }
+  /* a row is the cover, two or three lines and "..."; its buttons, with their names, come out under it */
+  .pf-game { position: relative; align-items: flex-start; }
+  .pf-game .pf-row-main { flex: 1 1 0; } /* basis 0 keeps the text beside the cover (it would wrap under it otherwise) */
+  .pf-game-more { position: absolute; top: 6px; right: -8px; display: flex !important; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; background: none; border-color: transparent; }
+  .pf-game-more[aria-expanded="true"] { background: var(--bg-card-hover); color: var(--accent-teal); }
+  .pf-game-actions { display: none; width: 100%; margin-left: 0; grid-template-columns: 1fr 1fr; }
+  .pf-game.unfolded .pf-game-actions:not(:empty) { display: grid; }
+  .pf-game-actions .pf-btn { min-height: 44px; padding: 6px 8px; }
+  .pf-game:not(.unfolded) .pf-lock { display: none; }
+  /* platforms, time, last session and price as one line of text */
+  .pf-platforms, .pf-meta, .pf-meta div { display: inline; margin: 0; font-size: 0.82rem; }
+  .pf-platforms { color: var(--text-secondary); }
+  .pf-platforms .pf-chip { padding: 0; background: none; font-size: inherit !important; color: inherit; }
+  .pf-platforms .pf-chip + .pf-chip::before { content: ", "; }
+  .pf-meta div::before { content: " · "; color: var(--text-muted); }
+  .pf-meta dd { display: inline; font-weight: 400; color: var(--text-secondary); white-space: nowrap; }
+  .pf-meta div:first-child dd { font-weight: 600; color: var(--text-primary); }
+  .pf-meta dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pf-game-title { gap: 4px 8px; margin-bottom: 2px; padding-right: 40px; }
 }
 .pf-game.locked .pf-thumb { filter: grayscale(1); opacity: 0.55; }
 .pf-game.locked .pf-game-title strong { color: var(--text-secondary); }
@@ -436,6 +468,16 @@ input.pf-switch[type="checkbox"]:focus-visible { outline: 2px solid var(--accent
 .pf-lib-bar [data-filter="q"] { flex: 1 1 180px; }
 .pf-lib-bar .pf-btn { display: inline-flex; align-items: center; gap: 6px; }
 .pf-lib-bar .pf-rate-random { margin-left: auto; }
+@media (max-width: 700px) {
+  .pf-lib-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .pf-lib-bar [data-filter] { grid-column: 1 / -1; }
+  .pf-lib-bar .pf-btn { justify-content: center; min-height: 44px; margin: 0; padding: 6px; font-size: 0.85rem; }
+  .pf-lib-bar .pf-lib-filters { display: inline-flex !important; }
+  .pf-lib-bar:not(:has(.pf-rate-random)) .pf-lib-filters { grid-column: 1 / -1; }
+  .pf-lib-filters ~ :not(.pf-rate-random) { order: 1; } /* under the two buttons */
+  .pf-lib-filters ~ .pf-info-title { order: 2; grid-column: 1 / -1; }
+  .pf-lib-filters[aria-expanded="false"] ~ :not(.pf-rate-random) { display: none; }
+}
 .rand-game { display: flex; gap: 14px; align-items: center; }
 .rand-cover { width: 96px; height: 96px; border-radius: var(--radius-sm); object-fit: cover; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 2rem; }
 .rand-name { font-size: 1.05rem; }
@@ -454,6 +496,7 @@ input.pf-switch[type="checkbox"]:focus-visible { outline: 2px solid var(--accent
 .ch-game-results { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .ch-game-results:empty { display: none; }
 .ch-head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+details.pf-card { display: block; } /* as a flex box it keeps the gap of what is folded */
 .pf-next { margin-bottom: 14px; }
 .pf-next summary { cursor: pointer; }
 .pf-next-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 10px; }

@@ -33,6 +33,8 @@ export const iconBulb = () => svg(16, '<path d="M9 18h6"/><path d="M10 22h4"/><p
 export const iconPlay = () => svg(16, '<polygon points="5 3 19 12 5 21 5 3"/>');
 export const iconStop = () => svg(16, '<rect x="6" y="6" width="12" height="12"/>');
 export const iconChevron = () => svg(16, '<polyline points="6 9 12 15 18 9"/>');
+export const iconDots = () => svg(18, '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>');
+export const iconFilter = () => svg(16, '<line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/>');
 export const iconClock = () => svg(16, '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>');
 export const iconStar = () => svg(16, '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>');
 export const iconFlag = () => svg(16, '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>');
