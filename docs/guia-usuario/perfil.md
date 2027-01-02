@@ -16,7 +16,7 @@ Arriba, con una pastilla por **temporada** (y **Total** para todo el historial),
 | **Días** | Días en que has jugado (una sesión de 10 min o más). |
 | **Juegos** | Juegos distintos que has jugado. |
 | **Completados** | Juegos que has terminado. |
-| **Racha actual / Mejor racha** | Días seguidos jugando. La racha actual solo aparece en la temporada en curso y en el total. |
+| **Racha actual** | Días seguidos jugando y, al lado, tu mejor racha. En una temporada pasada sale solo la **Mejor racha**. |
 | **Logros** | Logros que has conseguido. |
 
 Debajo, tus **más jugados**, tus **últimos logros** de la temporada (los cinco más recientes), tus **retos** y la lista de **juegos**, que se puede plegar. Cada juego tiene sus botones: *Sesiones* (despliega y deja editar las de esta temporada), *Puntuar* o *Cambiar nota* (con *Quitar nota* si ya tiene), *Marcar completado* (te deja elegir el día, hoy si no dices otro; después el mismo botón dice *Completado*, y con él cambias la fecha o lo desmarcas), *Abandonar* (o *Retomar*) y *Precio*. El nombre del juego lleva a su página. En el móvil los botones de un juego salen al tocar **···** en su fila.
