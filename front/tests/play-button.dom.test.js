@@ -63,6 +63,17 @@ test('a session by hand: pick the game, fill the form, and no timer starts; it g
   assert.equal(document.querySelector('.modal-header'), null);
 });
 
+test('the first bubble takes the focus from the keyboard, not from a finger', () => {
+  installApi(ROUTES);
+  mountPlayButton(button(), { id: 7 });
+  button().dispatchEvent(new window.MouseEvent('click', { bubbles: true, detail: 1 }));
+  assert.notEqual(document.activeElement, flow('timer'));
+  button().click(); // closes
+  button().dispatchEvent(new window.MouseEvent('click', { bubbles: true, detail: 0 }));
+  assert.equal(document.activeElement, flow('timer'));
+  button().click();
+});
+
 test('the bubbles close with the button, outside, a tab, Escape, another page and a timer started elsewhere', async () => {
   installApi(ROUTES);
   mountPlayButton(button(), { id: 7 });

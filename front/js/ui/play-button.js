@@ -45,7 +45,7 @@ export function mountPlayButton(button, user) {
     else button.setAttribute('aria-expanded', String(Boolean(close)));
   };
 
-  const open = () => {
+  const open = (byKeyboard) => {
     const menu = document.createElement('div');
     menu.className = 'play-menu';
     mount(menu, bubbles());
@@ -82,7 +82,7 @@ export function mountPlayButton(button, user) {
       }
     });
     paint();
-    menu.querySelector('.play-bubble').focus({ preventScroll: true });
+    if (byKeyboard) menu.querySelector('.play-bubble').focus({ preventScroll: true }); // a finger needs no focus ring
     loadFlows().catch(() => {}); // so they are ready for the press; if they fail, the press says it
   };
 
@@ -98,9 +98,9 @@ export function mountPlayButton(button, user) {
     paint();
   };
   const unsubscribe = subscribe(draw);
-  button.addEventListener('click', () => {
+  button.addEventListener('click', (e) => {
     if (close) close();
-    else if (!playing) open();
+    else if (!playing) open(e.detail === 0); // a click of the keyboard or of a screen reader has no count
     else if (document.getElementById('timerSection')) scrollTo({ top: 0, behavior: 'smooth' });
     else location.hash = '#';
   });
