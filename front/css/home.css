@@ -132,6 +132,7 @@
   background: #ef4444; margin-right: 6px; animation: pulse 1.4s ease-in-out infinite;
 }
 
+.btn-start-timer, .btn-stop-timer, .btn-cancel-timer { font-family: inherit; }
 .btn-start-timer {
   flex-shrink: 0;
   background: var(--gradient-brand);
@@ -323,8 +324,13 @@
   .home-actions { display: none; } /* the button in the middle of the bottom bar does both */
   .timer-idle { margin-bottom: 20px; }
   .timer-actions { flex-direction: column-reverse; align-items: stretch; }
-  .timer-resume-cover { align-self: center; }
-  .timer-resume-actions { min-width: 0; }
+  /* the last game in a row, its button under it: the sessions have to be in sight too */
+  .timer-idle.timer-resume { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 14px; padding: 14px; text-align: left; }
+  .timer-resume .timer-resume-cover { width: 68px; height: 68px; }
+  .timer-resume .timer-resume-label { margin-bottom: 2px; font-size: 0.75rem; }
+  .timer-resume .timer-idle-title { font-size: 1.05rem; line-height: 1.3; }
+  .timer-resume .timer-resume-actions { grid-column: 1 / -1; min-width: 0; }
+  .timer-resume .btn-start-timer { width: 100%; min-height: 46px; padding: 0 16px; }
   .history-sessions { padding-left: 14px; }
   .history-detail { padding-left: 14px; }
   .navbar-username { display: none; }
