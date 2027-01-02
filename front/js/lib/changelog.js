@@ -22,6 +22,27 @@ export const KINDS = {
 
 export const CHANGELOG = [
   {
+    version: '2.53', date: '2027-01-02',
+    title: 'Una app más cómoda en el móvil',
+    items: [
+      ['new', 'Mientras tienes un timer en marcha, una barra bajo la cabecera lo enseña en todas las páginas, con su botón Detener.'],
+      ['new', 'Al empezar un timer salen primero tus últimos juegos: toca uno y arranca en la plataforma en la que lo jugaste la última vez.'],
+      ['new', 'Desde la página de un juego puedes empezar a jugar o apuntar una sesión.'],
+      ['new', 'Sesión manual más corta: di cuánto has jugado, de 30 min a 3 h, y las horas de inicio y fin se ponen solas.'],
+      ['better', 'Mis juegos tiene una sola fila por juego, con las horas de todas las temporadas sumadas. Las de cada año, con sus sesiones, están en «Por temporada» (en el móvil, en los tres puntos).'],
+      ['better', 'En el móvil, Mis juegos ocupa mucho menos: los botones de cada juego salen con los tres puntos y los filtros, con su propio botón.'],
+      ['better', 'Un solo botón para completar un juego en tu perfil: eliges el día al marcarlo y, con el mismo botón, cambias la fecha o lo desmarcas.'],
+      ['better', 'Los juegos se completan solo en la temporada en curso. Los primeros días de enero sirven para corregir las sesiones del año que acaba, no para completar sus juegos.'],
+      ['better', 'Lo que has gastado en juegos se ve junto al número de juegos de tu lista, y se abre con un toque.'],
+      ['better', 'Ajustes es ahora una lista de pantallas, y lo que cambias se guarda solo. El email y la contraseña siguen teniendo su botón.'],
+      ['better', 'Tu perfil y las páginas del grupo tienen pestañas en el móvil, y en el perfil tus cifras salen lo primero.'],
+      ['better', 'Los rankings de Temporada tienen un podio más pequeño y tu línea resaltada. Quien aún no tiene nada en un ranking ya no ocupa puesto.'],
+      ['better', 'En el móvil, los botones y los textos pequeños son más grandes, y la pantalla ya no se amplía sola al escribir.'],
+      ['fix', 'La página de Juegos ya no se sale por el lado de la pantalla en el móvil.'],
+      ['fix', 'Las sesiones de tu perfil dicen el nombre de la plataforma.'],
+    ],
+  },
+  {
     version: '2.52', date: '2026-12-30',
     title: 'Un cambio de año sin prisas',
     items: [
