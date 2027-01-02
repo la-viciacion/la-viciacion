@@ -32,7 +32,7 @@ En la barra superior tienes siempre el acceso a la **búsqueda** (la lupa; tambi
 
 ![La búsqueda](../assets/screens/search.webp){ .screenshot }
 
-En el móvil, abajo hay además una **barra de pestañas** con **Inicio**, **Grupo**, **Buscar**, **Juegos** y **Tú**: cada una te lleva a la página principal de su sección, y el resto de páginas están en el menú.
+En el móvil, abajo hay además una **barra de pestañas** con **Inicio**, **Grupo**, **Juegos** y **Buscar**, y el resto de páginas están en el menú. A tu perfil se va tocando tu foto, arriba. En el centro está **Jugar**: abre tus últimos juegos desde cualquier página para empezar un timer con un toque, o para apuntar una sesión manual. Con un timer en marcha dice **Jugando** y te lleva a él.
 
 ![Inicio en el móvil, con la barra de pestañas](../assets/screens/home-phone.webp){ .screenshot width="260" }
 
