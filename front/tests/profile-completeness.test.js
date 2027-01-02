@@ -22,7 +22,7 @@ test('it says what is missing in the singular and the plural, and where to fill 
   assert.equal(missingText(['place', 'birth']), 'Te faltan la ciudad y la fecha de nacimiento');
   assert.equal(missingText(['photo', 'place', 'birth']), 'Te faltan la foto, la ciudad y la fecha de nacimiento');
   assert.equal(fillHref(['photo', 'birth']), '#/profile/resumen');
-  assert.equal(fillHref(['birth']), '#/profile/ajustes/perfil');
+  assert.equal(fillHref(['birth']), '#/profile/ajustes/sobre-mi');
   assert.equal(needsSettings(['photo']), false);
   assert.equal(needsSettings(['photo', 'place']), true);
 });

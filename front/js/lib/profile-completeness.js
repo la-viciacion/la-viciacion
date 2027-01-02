@@ -5,8 +5,8 @@
 // what a profile can lack, in the order it is said; `where` is the page that fills it in
 const STEPS = [
   { id: 'photo', text: 'la foto', where: '#/profile/resumen' },
-  { id: 'place', text: 'la ciudad', where: '#/profile/ajustes/perfil' },
-  { id: 'birth', text: 'la fecha de nacimiento', where: '#/profile/ajustes/perfil' },
+  { id: 'place', text: 'la ciudad', where: '#/profile/ajustes/sobre-mi' },
+  { id: 'birth', text: 'la fecha de nacimiento', where: '#/profile/ajustes/sobre-mi' },
 ];
 
 /** The ids of what is missing: `hasAvatar` is whether there is a photo, `settings` is GET /users/{username}/settings. */

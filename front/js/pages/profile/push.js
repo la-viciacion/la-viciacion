@@ -1,6 +1,5 @@
-// The devices card of the profile's "Notificaciones" section (under the table of notices, which has the
-// heading): each user chooses here whether this device (and which of their devices) receives push
-// notifications. The admin only turns the feature on for everybody (Notificaciones tab); nobody is
+// The devices card of the profile's "Notificaciones" section (under the notices): each user chooses here
+// whether this device (and which of their devices) receives push notifications. The admin only turns the feature on for everybody (Notificaciones tab); nobody is
 // subscribed without asking.
 import { api } from '../../lib/api.js';
 import { formatDate } from '../../lib/format.js';
@@ -40,7 +39,7 @@ export async function initPush(el) {
 
     mount(el, html`
       <div class="pf-card pf-form">
-        <div class="pf-info-head pf-info-title"><strong>Dispositivos con avisos en la app</strong>${infoTip('Para recibir los avisos por push hay que activarlos en cada dispositivo: llegan como notificaciones aunque la app esté cerrada. Los avisos de la tabla de arriba llegan a todos los dispositivos activados si tienen marcado Push; los del grupo, solo a los que marquen «Avisos del grupo».', 'Más información: dispositivos con avisos')}</div>
+        <div class="pf-info-head pf-info-title"><strong>Dispositivos con avisos en la app</strong>${infoTip('Para recibir los avisos por push hay que activarlos en cada dispositivo: llegan como notificaciones aunque la app esté cerrada. Los avisos de arriba llegan a todos los dispositivos activados si tienen marcado Push; los del grupo, solo a los que marquen «Avisos del grupo».', 'Más información: dispositivos con avisos')}</div>
         ${blocked ? html`<div class="pf-msg err">${blocked}</div>` : ''}
         ${config.devices.map((d, i) => html`
           <div class="pf-row">
@@ -48,7 +47,7 @@ export async function initPush(el) {
               <strong>${deviceLabel(d.user_agent)}</strong>${here?.endpoint === d.endpoint ? html` <span class="pf-sub">(este dispositivo)</span>` : ''}
               <div class="pf-sub">Activado el ${formatDate(d.created_at)}</div>
             </div>
-            <label class="pf-check"><span class="pf-check-text">Avisos del grupo</span><input type="checkbox" data-act="group" data-i="${i}" ${d.receive_group ? html`checked` : ''} /></label>
+            <label class="pf-check"><span class="pf-check-text">Avisos del grupo</span><input class="pf-switch" type="checkbox" data-act="group" data-i="${i}" ${d.receive_group ? html`checked` : ''} /></label>
             <button class="pf-btn" type="button" data-act="remove" data-i="${i}">Quitar</button>
           </div>`)}
         <div class="pf-msg" id="pfPushMsg" role="status"></div>

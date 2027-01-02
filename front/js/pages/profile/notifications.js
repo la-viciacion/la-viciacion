@@ -1,19 +1,18 @@
-// "Notificaciones" of the profile: a table with one row per private notice and, to the right, a checkbox
-// per channel (Telegram, push to the user's devices) that saves as soon as it changes
-// (PATCH /users/{username}/settings). A notice with neither channel checked is simply not sent.
-// A notice with options (the forgotten timer's hours) opens them under its row while any channel is
-// checked, folded until asked for; one without just has its two boxes. The options are saved with one button at
-// the end of the card, always there (saving what has not changed is harmless; the boxes save on their own). The next notices are one more entry in NOTICES.
+// "Notificaciones" of Ajustes: one block per private notice with a switch per channel (Telegram, push to the user's devices).
+// A notice with neither on is simply not sent. The forgotten timer also has its hours, shown while any of its channels is on.
+// Everything saves itself (PATCH /users/{username}/settings). The next notices are one more entry in NOTICES.
 import { api, jsonRequest } from '../../lib/api.js';
 import { HOURS_HINT, MAX_HOURS, MIN_HOURS, parseHours } from '../../lib/hours.js';
 import { html, mount } from '../../lib/html.js';
-import { sectionTitle } from '../../ui/profile-summary.js';
+import { infoTip } from '../../ui/info-tip.js';
+import { autosave, savedField } from './autosave.js';
+import { flash, saveError } from './flash.js';
 
 const NOTICES = [
   { id: 'forgotten_timer', name: 'Timer olvidado', hint: 'Un recordatorio si dejas un timer activo demasiado tiempo', options: true },
   { id: 'wishlist_release', name: 'Sale un juego deseado', hint: 'Te avisamos el día que sale un juego de tu lista de deseados' },
   { id: 'challenge_notices', name: 'Tus retos', hint: 'Te retan a un duelo, te contestan una propuesta o terminan retos en los que participas (un solo mensaje al día)' },
-  { id: 'challenge_reminders', name: 'Recordatorio de retos', hint: 'Cuando a un reto tuyo le quedan 2 días y aún no lo has cumplido (viene desactivado: actívalo si lo quieres)' },
+  { id: 'challenge_reminders', name: 'Recordatorio de retos', hint: 'Cuando a un reto tuyo le quedan 2 días y aún no lo has cumplido (viene desactivado)' },
 ];
 
 export async function initNotifications(el, { path }) {
@@ -22,56 +21,30 @@ export async function initNotifications(el, { path }) {
   const hoursDefault = settings.defaults.forgotten_timer_hours;
   const channel = (notice, name) => settings[`${notice}_${name}`] ?? settings.defaults[`${notice}_${name}`];
 
+  const toggle = (notice, name, label) => html`
+    <label class="pf-channel">${label}<input class="pf-switch" type="checkbox" name="${notice.id}_${name}" ${channel(notice.id, name) ? 'checked' : ''} aria-label="${notice.name} por ${label}" /></label>`;
+
   mount(el, html`
-    ${sectionTitle('Notificaciones', undefined, 'Telegram solo llega si has vinculado tu cuenta; push, si has activado los avisos en algún dispositivo.')}
     <div class="pf-card pf-notices">
-      <div class="pf-notice-head" aria-hidden="true"><span></span><span>Telegram</span><span>Push</span></div>
+      <div class="pf-info-head pf-info-title"><h3>Tus avisos</h3>${infoTip('Telegram solo llega si has vinculado tu cuenta; push, si has activado los avisos en algún dispositivo.', 'Más información: tus avisos')}</div>
       ${NOTICES.map((notice) => html`
-        <div class="pf-notice-item">
-          <div class="pf-notice" data-notice="${notice.id}">
-            <div class="pf-notice-name">${notice.name}<div class="pf-sub">${notice.hint}</div></div>
-            <label class="pf-notice-box"><input type="checkbox" name="${notice.id}_telegram" ${channel(notice.id, 'telegram') ? 'checked' : ''} aria-label="${notice.name} por Telegram" /></label>
-            <label class="pf-notice-box"><input type="checkbox" name="${notice.id}_push" ${channel(notice.id, 'push') ? 'checked' : ''} aria-label="${notice.name} por push" /></label>
-          </div>
+        <div class="pf-notice-item" data-notice="${notice.id}">
+          <div class="pf-notice-name">${notice.name}<div class="pf-sub">${notice.hint}</div></div>
+          <div class="pf-channels">${toggle(notice, 'telegram', 'Telegram')}${toggle(notice, 'push', 'Push')}</div>
           ${notice.options ? html`
-            <form class="pf-notice-options pf-form" id="pf-options-${notice.id}" data-options="${notice.id}" novalidate>
-              <details>
-                <summary>Cambiar el tiempo de espera</summary>
-                <div class="pf-notice-fields">
-                  <label>Avisarme si un timer lleva activo más de (horas)
-                    <input class="adm-input" type="number" name="hours" inputmode="numeric" step="1" min="${MIN_HOURS}" max="${MAX_HOURS}"
-                      value="${settings.forgotten_timer_hours ?? ''}" placeholder="${hoursDefault}" />
-                  </label>
-                  <div class="pf-sub">${HOURS_HINT} Si lo dejas vacío, te avisamos a las ${hoursDefault} horas. El aviso se comprueba cada hora, así que puede llegar hasta una hora después.</div>
-                </div>
-              </details>
-            </form>` : ''}
+            <div class="pf-notice-options pf-form" data-options="${notice.id}">
+              ${savedField('Avisarme si un timer lleva activo más de (horas)', html`
+                <input class="adm-input" type="number" name="hours" inputmode="numeric" step="1" min="${MIN_HOURS}" max="${MAX_HOURS}" value="${settings.forgotten_timer_hours ?? ''}" placeholder="${hoursDefault}" />`)}
+              <div class="pf-sub">${HOURS_HINT} Vacío, ${hoursDefault} horas. Se comprueba cada hora, así que puede llegar hasta una hora después.</div>
+            </div>` : ''}
+          <div class="pf-msg" data-msg role="status"></div>
         </div>`)}
-      ${NOTICES.filter((notice) => notice.options).map((notice) => html`
-        <div class="pf-notice-save" data-save="${notice.id}">
-          <button class="pf-btn primary" type="submit" form="pf-options-${notice.id}">Guardar</button>
-        </div>`)}
-      <div class="pf-msg" role="status"></div>
     </div>`);
 
-  const msg = el.querySelector('.pf-msg');
-  const say = (text, ok = false) => {
-    msg.textContent = text;
-    msg.className = `pf-msg ${text ? (ok ? 'ok' : 'err') : ''}`;
-  };
-  const save = async (changes, saved) => {
-    try {
-      await api(path, jsonRequest('PATCH', changes));
-      say(saved, true);
-      return true;
-    } catch (err) {
-      say(err.message);
-      return false;
-    }
-  };
-
   for (const notice of NOTICES) {
-    const boxes = [...el.querySelectorAll(`[data-notice="${notice.id}"] input`)];
+    const item = el.querySelector(`[data-notice="${notice.id}"]`);
+    const msg = item.querySelector('[data-msg]');
+    const boxes = [...item.querySelectorAll('.pf-channel input')];
     const options = el.querySelector(`[data-options="${notice.id}"]`);
     const sync = () => { if (options) options.hidden = !boxes.some((box) => box.checked); };
     sync();
@@ -79,22 +52,25 @@ export async function initNotifications(el, { path }) {
       box.addEventListener('change', async () => {
         sync();
         const [telegram, push] = boxes;
-        const sent = await save(
-          { [`${notice.id}_telegram`]: telegram.checked, [`${notice.id}_push`]: push.checked },
-          telegram.checked || push.checked ? 'Guardado' : 'Guardado: no te enviaremos este aviso',
-        );
-        if (!sent) {
+        try {
+          await api(path, jsonRequest('PATCH', { [`${notice.id}_telegram`]: telegram.checked, [`${notice.id}_push`]: push.checked }));
+          flash(msg, telegram.checked || push.checked ? 'Guardado' : 'Guardado: no te enviaremos este aviso', true);
+        } catch (err) {
           box.checked = !box.checked;
           sync();
+          flash(msg, saveError(err));
         }
       });
     }
   }
 
-  el.querySelector('[data-options="forgotten_timer"]').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const hours = parseHours(e.currentTarget.elements.hours.value);
-    if (hours === undefined) return say(`Las horas deben ser un número entero entre ${MIN_HOURS} y ${MAX_HOURS}`);
-    await save({ forgotten_timer_hours: hours }, hours === null ? `Guardado: se usarán las ${hoursDefault} horas por defecto` : 'Guardado');
+  autosave(el.querySelector('[name="hours"]'), {
+    saved: settings.forgotten_timer_hours ?? null,
+    read(input) {
+      const hours = input.validity?.badInput ? undefined : parseHours(input.value); // letters in a number field read as empty
+      if (hours === undefined) throw new Error(`Las horas deben ser un número entero entre ${MIN_HOURS} y ${MAX_HOURS}`);
+      return hours;
+    },
+    send: async (value) => { await api(path, jsonRequest('PATCH', { forgotten_timer_hours: value })); },
   });
 }
